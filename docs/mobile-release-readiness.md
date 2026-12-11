@@ -73,7 +73,7 @@ The 6 October testing APK omitted the account variables from the EAS preview env
 | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `EXPO_PUBLIC_SUPABASE_URL`             | Public URL for the intended backend; production DWD uses `https://kdplbebaotvgcvjggacz.supabase.co` |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Matching public client key; never service-role/secret                                               |
-| `EXPO_PUBLIC_SITE_URL`                 | Your deployed HTTPS website origin, currently `https://dwdug.vercel.app`                            |
+| `EXPO_PUBLIC_SITE_URL`                 | The serving HTTPS website origin. Use `https://dwd.ug` for the production migration build.          |
 | `EXPO_PUBLIC_EAS_PROJECT_ID`           | Native EAS UUID above, or omit to use the checked-in UUID; do not use the root project's UUID       |
 | `GOOGLE_SERVICES_JSON`                 | EAS **file** variable containing Firebase's `google-services.json` for `com.dwd.app`                |
 | `DWD_APPLE_TEAM_ID`                    | Your Apple Developer team ID for iOS signing/universal links                                        |
@@ -111,7 +111,7 @@ iOS internal testing uses `npx eas-cli build --platform ios --profile testing` a
 - In Supabase Auth, retain web redirects and allow `dwd://auth/callback` and `dwd://auth/callback?**`. Check Google returns to the installed app and email confirmation/reset preserve invitation destinations. Use custom SMTP and the existing templates/code configuration described in [mobile-auth.md](mobile-auth.md).
 - Enable Sign in with Apple for the matching App ID and Supabase Apple provider before iOS acceptance. The Apple signup migration is already hosted; provider credentials are a separate task.
 - Set website runtime `DWD_APPLE_TEAM_ID` and `DWD_ANDROID_SHA256_FINGERPRINTS`. The latter is comma-separated SHA-256 signing certificate fingerprints, including the actual Play app-signing certificate for Play builds and the APK certificate if testing direct installs.
-- Deploy the website with these settings and its association routes. The app's `EXPO_PUBLIC_SITE_URL` must match that exact HTTPS origin. Check `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` return valid JSON without authentication/redirects, with the identities above.
+- Deploy the website with these settings. Production builds declare `dwd.ug` and `dwdug.vercel.app`. Check `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` return valid JSON directly on both hosts, with the identities above. The `www` hostname redirects to the apex. An isolated build declares the HTTPS host in its own `EXPO_PUBLIC_SITE_URL`.
 - Open an HTTPS `/join/{token}` link from outside the app when installed/absent, signed in/out and cold-started. Custom-scheme opening alone does not prove HTTPS association works.
 
 ## 5. Release gates you own

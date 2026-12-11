@@ -36,27 +36,40 @@ const pendingLogSchema = z.object({
   createdLocallyAt: z.string(),
 });
 
+function readLogs(key: string): PendingDrinkLog[] | null {
+  const raw = window.localStorage.getItem(key);
+  if (raw === null) return [];
+  try {
+    const result = z.array(pendingLogSchema).safeParse(JSON.parse(raw));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function mergeLogs(previous: PendingDrinkLog[], current: PendingDrinkLog[]) {
+  return [...new Map([...previous, ...current].map((log) => [log.idempotencyKey, log])).values()];
+}
+
 export class BrowserPendingLogStore implements PendingLogStore {
+  /** Read both generations without moving or discarding the stored entries. */
+  public readForRecovery(): PendingDrinkLog[] | null {
+    try {
+      const previous = readLogs(LEGACY_STORAGE_KEY);
+      const current = readLogs(STORAGE_KEY);
+      return previous && current ? mergeLogs(previous, current) : null;
+    } catch {
+      return null;
+    }
+  }
+
   public getAll(): Promise<PendingDrinkLog[]> {
     if (typeof window === 'undefined') return Promise.resolve([]);
     try {
-      const read = (key: string): PendingDrinkLog[] => {
-        const raw = window.localStorage.getItem(key);
-        if (raw === null) return [];
-        try {
-          const parsed: unknown = JSON.parse(raw);
-          const result = z.array(pendingLogSchema).safeParse(parsed);
-          return result.success ? result.data : [];
-        } catch {
-          return [];
-        }
-      };
-      const previous = read(LEGACY_STORAGE_KEY);
-      const current = read(STORAGE_KEY);
-      const merged = [
-        ...new Map([...previous, ...current].map((log) => [log.idempotencyKey, log])).values(),
-      ];
-      if (previous.length > 0) {
+      const previous = readLogs(LEGACY_STORAGE_KEY);
+      const current = readLogs(STORAGE_KEY);
+      const merged = mergeLogs(previous ?? [], current ?? []);
+      if (previous?.length && current) {
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
           window.localStorage.removeItem(LEGACY_STORAGE_KEY);

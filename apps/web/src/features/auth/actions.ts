@@ -1,10 +1,11 @@
 'use server';
 
 import { redirect, RedirectType } from 'next/navigation';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 import { loginSchema, signupSchema } from '@dwd/core';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getSiteUrl } from '@/lib/supabase/env';
+import { resolveAuthSiteUrl } from '@/lib/site-url';
 import { safeReturnPath } from '@/lib/navigation';
 import { createHash } from 'node:crypto';
 import { CONFIRMATION_COOLDOWN_MS, reserveConfirmationAttempt } from './resend-cooldown';
@@ -16,6 +17,11 @@ export interface AuthActionState {
   email?: string;
   retryAt?: number;
   fieldErrors?: Record<string, string[] | undefined>;
+}
+
+async function emailCallback(next: string) {
+  const origin = resolveAuthSiteUrl(process.env, await headers());
+  return `${origin}/auth/confirm?next=${encodeURIComponent(next)}`;
 }
 
 export async function loginAction(
@@ -82,7 +88,7 @@ export async function signupAction(
 
   const returnPath = safeReturnPath(parsed.data.next);
   const result = await createServerSupabaseClient()
-    .then((supabase) =>
+    .then(async (supabase) =>
       supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
@@ -91,7 +97,7 @@ export async function signupAction(
             display_name: parsed.data.displayName,
             age_confirmed: true,
           },
-          emailRedirectTo: `${getSiteUrl()}/auth/confirm?next=${encodeURIComponent(returnPath)}`,
+          emailRedirectTo: await emailCallback(returnPath),
         },
       }),
     )
@@ -130,7 +136,7 @@ export async function resendConfirmationAction(
     const { error } = await client.auth.resend({
       type: 'signup',
       email,
-      options: { emailRedirectTo: `${getSiteUrl()}/auth/confirm?next=${encodeURIComponent(next)}` },
+      options: { emailRedirectTo: await emailCallback(next) },
     });
     if (error)
       return {
@@ -228,7 +234,7 @@ export async function requestPasswordResetAction(
   try {
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
-      redirectTo: `${getSiteUrl()}/auth/confirm?next=${encodeURIComponent(resetPath)}`,
+      redirectTo: await emailCallback(resetPath),
     });
     if (error !== null)
       return { error: 'Couldn’t send the reset link. Wait a moment and try again.' };

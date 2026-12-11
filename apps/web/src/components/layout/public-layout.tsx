@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Wordmark } from './wordmark';
 import { CookieSettingsButton } from '@/features/privacy/cookie-preferences';
+import { MoveLogsLink } from '@/features/quick-log/move-link';
 import styles from './public-pages.module.css';
 
 export function PublicHeader({ signedIn = false }: { signedIn?: boolean }) {
@@ -41,6 +42,7 @@ export function PublicFooter() {
         <div>
           <span>Need a hand?</span>
           <Link href="/support">Support</Link>
+          <MoveLogsLink />
           <Link href="/safety">Drinking &amp; safety</Link>
           <Link href="/delete-account">Delete account</Link>
         </div>

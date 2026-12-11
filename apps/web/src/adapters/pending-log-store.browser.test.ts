@@ -54,6 +54,20 @@ describe('queued bottle drinks', () => {
 });
 
 describe('pending logs after the brand rename', () => {
+  it('inspects both queues for domain recovery without moving either one', () => {
+    const latest = pending({ status: 'needs_confirmation', retryCount: 1 });
+    const { store, storage, data } = setup({
+      [previousKey]: [pending()],
+      [currentKey]: [latest],
+    });
+    expect(store.readForRecovery()).toEqual([latest]);
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    data.set(previousKey, '{damaged');
+    expect(store.readForRecovery()).toBeNull();
+    expect(data.get(previousKey)).toBe('{damaged');
+  });
+
   it('preserves queued logs and uses the newer state of duplicate entries', async () => {
     const latest = pending({ status: 'needs_confirmation', retryCount: 1 });
     const second = pending({ idempotencyKey: '00000000-0000-4000-8000-000000000005' });

@@ -21,10 +21,12 @@ const Context = createContext<{
   writable: boolean;
   issue: string | null;
   session: Session | null;
+  sessionResolved: boolean;
   client: SupabaseClient<Database> | null;
   retry: () => void;
   pinGuest: () => void;
   syncIssue: string | null;
+  syncChecked: boolean;
   retrySync: () => void;
 } | null>(null);
 export function QuickLogProvider({ children }: { children: ReactNode }) {
@@ -39,6 +41,7 @@ export function QuickLogProvider({ children }: { children: ReactNode }) {
     }
   }, [explicitScope]);
   const [session, setSession] = useState<Session | null>(null);
+  const [sessionResolved, setSessionResolved] = useState(false);
   const [client, setClient] = useState<SupabaseClient<Database> | null>(null);
   const [handle, setHandle] = useState<{
     store: QuickLogStore | null;
@@ -90,7 +93,12 @@ export function QuickLogProvider({ children }: { children: ReactNode }) {
     try {
       connection = createBrowserSupabaseClient();
     } catch {
-      return;
+      queueMicrotask(() => {
+        if (active) setSessionResolved(true);
+      });
+      return () => {
+        active = false;
+      };
     }
     queueMicrotask(() => {
       if (active) setClient(connection);
@@ -107,7 +115,10 @@ export function QuickLogProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => {
         if (active && version === 0) setSession(data.session);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setSessionResolved(true);
+      });
     return () => {
       active = false;
       data.subscription.unsubscribe();
@@ -194,9 +205,11 @@ export function QuickLogProvider({ children }: { children: ReactNode }) {
       value={{
         ...current,
         session,
+        sessionResolved,
         client,
         pinGuest,
         syncIssue: sync.issue,
+        syncChecked: sync.checked,
         retrySync: sync.retrySync,
         retry: () => setAttempt((n) => n + 1),
       }}

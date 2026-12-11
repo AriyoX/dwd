@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { QuickLogProvider } from './provider';
 import { QuickLogHeader } from './header';
+import { MoveLogsLink } from './move-link';
 import { ConnectionProvider } from '@/providers/connection-provider';
 
 export function QuickLogShell({ children }: { children: ReactNode }) {
@@ -30,6 +31,7 @@ export function QuickLogShell({ children }: { children: ReactNode }) {
           <Link href="/privacy">Privacy</Link>
           <Link href="/safety">Drinking & safety</Link>
         </nav>
+        <MoveLogsLink />
       </footer>
     </main>
   );

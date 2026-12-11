@@ -9,6 +9,7 @@ import { JoinCodeForm } from '@/features/nights/join-code-form';
 import { TonightBanners } from '@/features/ads/tonight-banners';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { QuickLogSuggestion } from '@/features/quick-log/suggestion';
+import { MoveLogsLink } from '@/features/quick-log/move-link';
 import { StartTonight } from '@/features/nights/start-tonight';
 
 export default async function HomePage() {
@@ -106,6 +107,7 @@ export default async function HomePage() {
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>
+        <MoveLogsLink />
       </footer>
     </main>
   );

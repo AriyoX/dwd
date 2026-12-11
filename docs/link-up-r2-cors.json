@@ -1,6 +1,11 @@
 [
   {
-    "AllowedOrigins": ["https://dwdug.vercel.app", "http://localhost:3000"],
+    "AllowedOrigins": [
+      "https://dwd.ug",
+      "https://www.dwd.ug",
+      "https://dwdug.vercel.app",
+      "http://localhost:3000"
+    ],
     "AllowedMethods": ["PUT", "GET", "HEAD"],
     "AllowedHeaders": ["Content-Type"],
     "ExposeHeaders": ["ETag"],

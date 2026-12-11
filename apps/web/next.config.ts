@@ -53,11 +53,16 @@ const eventContentSecurityPolicy = contentSecurityPolicy
 
 const nextConfig: NextConfig = {
   experimental: { authInterrupts: true },
-  // Allow this computer's LAN addresses for phone testing without opening all origins.
+  // Loopback origins exercise isolated browser storage. LAN addresses support phone testing.
   allowedDevOrigins: isDevelopment
-    ? Object.values(networkInterfaces()).flatMap((addresses) =>
-        (addresses ?? []).filter((address) => !address.internal).map((address) => address.address),
-      )
+    ? [
+        '127.0.0.1',
+        ...Object.values(networkInterfaces()).flatMap((addresses) =>
+          (addresses ?? [])
+            .filter((address) => !address.internal)
+            .map((address) => address.address),
+        ),
+      ]
     : [],
   ...(process.env.DWD_E2E === '1'
     ? { distDir: process.env['DWD_E2E_DIST_DIR'] || '.next-e2e' }
@@ -79,6 +84,10 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=(self), payment=()',
           },
         ],
+      },
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
       },
       {
         source: '/night/:nightId/summary',

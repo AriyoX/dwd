@@ -26,7 +26,7 @@ describe('public sponsor feed', () => {
       title: 'The Link Up memories',
       cta: 'View event photos',
       sponsored: false,
-      url: 'https://dwdug.vercel.app/events/the-link-up',
+      url: 'https://dwd.ug/events/the-link-up',
     });
   });
   it('validates campaigns, labels sponsorship, and preserves their display order', () => {

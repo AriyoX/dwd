@@ -19,6 +19,7 @@ export function useAccountQuickSync(
     current.current = { session, held, writable };
   });
   const [issue, setIssue] = useState<string | null>(null);
+  const [checkedOwner, setCheckedOwner] = useState<string | null>(null);
   const [, refresh] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const owner = session?.user.id;
@@ -88,12 +89,14 @@ export function useAccountQuickSync(
           }
           return;
         }
-        if (isCurrent())
+        if (isCurrent()) {
+          if (navigator.onLine) setCheckedOwner(owner);
           setIssue(
             navigator.onLine
               ? null
               : 'Account saving is pending. Your logs are kept on this device.',
           );
+        }
       } catch (error) {
         retryAfter = Date.now() + 30_000;
         if (isCurrent())
@@ -135,7 +138,11 @@ export function useAccountQuickSync(
     };
     // The current token and held writer are read at each operation, never borrowed after cleanup.
   }, [owner, client, held, heldScope, writable, attempt]);
-  return { issue: owner ? issue : null, retrySync: () => setAttempt((n) => n + 1) };
+  return {
+    issue: owner ? issue : null,
+    checked: checkedOwner === owner,
+    retrySync: () => setAttempt((n) => n + 1),
+  };
 }
 
 /** Auth, profile completion and invitations also associate guests, without changing their destination. */
@@ -188,7 +195,7 @@ export function AccountQuickSync() {
       active = false;
     };
   }, [client, pathname]);
-  const quickPage = pathname === '/' || pathname.startsWith('/quick-log');
+  const quickPage = pathname === '/' || /^\/quick-log(?:\/|$)/.test(pathname);
   useAccountQuickSync(quickPage ? null : session, client);
   return null;
 }

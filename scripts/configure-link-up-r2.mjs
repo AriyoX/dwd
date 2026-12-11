@@ -6,6 +6,7 @@ import {
   GetBucketLifecycleConfigurationCommand,
   PutBucketLifecycleConfigurationCommand,
 } from '@aws-sdk/client-s3';
+import corsRules from '../docs/link-up-r2-cors.json' with { type: 'json' };
 
 const bucket = process.env.R2_BUCKET_NAME;
 if (bucket !== 'the-link-up-memories')
@@ -18,17 +19,7 @@ const client = new S3Client({
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
   },
 });
-const cors = {
-  CORSRules: [
-    {
-      AllowedOrigins: ['https://dwdug.vercel.app', 'http://localhost:3000'],
-      AllowedMethods: ['PUT', 'GET', 'HEAD'],
-      AllowedHeaders: ['Content-Type'],
-      ExposeHeaders: ['ETag'],
-      MaxAgeSeconds: 300,
-    },
-  ],
-};
+const cors = { CORSRules: corsRules };
 await client.send(new HeadBucketCommand({ Bucket: bucket }));
 console.log('R2 private bucket connection: OK');
 if (process.argv.includes('--apply')) {

@@ -18,6 +18,7 @@ import {
   type QuickSession,
   type QuickTransfer,
 } from '@dwd/core';
+import { mergeGuestQuickLogBackup, type GuestQuickLogBackup } from './guest-quick-log-backup';
 
 export const quickRecordKey = (scope: QuickScope) => `dwd.quick-log.v1:${scope}`;
 export interface QuickStorage {
@@ -128,6 +129,14 @@ export class QuickLogStore {
   retrySave() {
     if (this.state.blocked) this.hydrate();
     else this.persist();
+  }
+  restoreGuestBackup(backup: GuestQuickLogBackup) {
+    const previous = this.state.record;
+    const merged = mergeGuestQuickLogBackup(previous, backup);
+    if (merged !== previous) this.commit(merged);
+    else if (this.dirty) this.retrySave();
+    if (!this.state.saved) throw new Error('Couldn’t save these logs. Keep the backup and retry.');
+    return merged.sessions.length - previous.sessions.length;
   }
   private persist() {
     const raw = JSON.stringify(this.state.record);

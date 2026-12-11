@@ -14,6 +14,7 @@ import {
   type QuickScope,
 } from '@dwd/core';
 import { QuickLogStore, quickRecordKey } from './quick-log-store';
+import { createGuestQuickLogBackup, readGuestQuickLogBackup } from './guest-quick-log-backup';
 
 export function quickFixture(scope: QuickScope = 'guest', values = new Map<string, string>()) {
   let fail = false;
@@ -40,6 +41,88 @@ export function quickFixture(scope: QuickScope = 'guest', values = new Map<strin
     eligible: () => store.acknowledgeEligibility(),
   };
 }
+
+describe('guest Quick Log domain backup', () => {
+  it('restores identities, revisions, deletion and Undo without copying age consent', () => {
+    const source = quickFixture();
+    source.eligible();
+    const { sessionId, entryId } = source.store.log('drink');
+    source.store.log('chaser');
+    source.store.correct(sessionId, entryId, 'remove');
+    const original = source.store.getSnapshot().record;
+    const backup = readGuestQuickLogBackup(JSON.stringify(createGuestQuickLogBackup(original)));
+    const target = quickFixture();
+
+    expect(target.store.restoreGuestBackup(backup)).toBe(1);
+    expect(target.store.restoreGuestBackup(backup)).toBe(0);
+    expect(target.store.getSnapshot().record).toMatchObject({
+      eligible: false,
+      activeSessionId: sessionId,
+      sessions: original.sessions,
+      undo: original.undo,
+    });
+    expect(source.store.getSnapshot().record).toEqual(original);
+  });
+
+  it('leaves account-bound sessions and incomplete transfers on the original origin', () => {
+    const source = quickFixture();
+    source.eligible();
+    const owned = source.store.log('drink').sessionId;
+    source.store.bindGuestSession(owned, randomUUID());
+    source.store.finish(owned);
+    const pending = source.store.log('chaser').sessionId;
+    source.store.prepareTransfer(pending, randomUUID(), randomUUID(), randomUUID());
+    source.store.finish(pending);
+    const guest = source.store.log('drink').sessionId;
+    const original = source.store.getSnapshot().record;
+    const backup = createGuestQuickLogBackup(original);
+
+    expect(backup?.record.sessions.map(({ id }) => id)).toEqual([guest]);
+    expect(backup?.record.operations).toEqual([]);
+    expect(() => readGuestQuickLogBackup(JSON.stringify({ ...backup, record: original }))).toThrow(
+      'Choose a guest Quick Log backup',
+    );
+  });
+
+  it('keeps the current session active and rejects a divergent copy atomically', () => {
+    const source = quickFixture();
+    source.eligible();
+    const imported = source.store.log('drink').sessionId;
+    const makeBackup = () =>
+      readGuestQuickLogBackup(
+        JSON.stringify(createGuestQuickLogBackup(source.store.getSnapshot().record)),
+      );
+    const backup = makeBackup();
+    const target = quickFixture();
+    target.eligible();
+    const active = target.store.log('chaser').sessionId;
+    expect(target.store.restoreGuestBackup(backup)).toBe(1);
+    expect(target.store.session()?.id).toBe(active);
+    expect(target.store.session(imported)?.state).toBe('finished');
+    expect(target.store.restoreGuestBackup(backup)).toBe(0);
+
+    source.store.log('chaser');
+    const before = target.values.get(quickRecordKey('guest'));
+    expect(() => target.store.restoreGuestBackup(makeBackup())).toThrow('overlaps');
+    expect(target.values.get(quickRecordKey('guest'))).toBe(before);
+  });
+
+  it('reports a failed write and saves the same backup once storage recovers', () => {
+    const source = quickFixture();
+    source.eligible();
+    const { sessionId } = source.store.log('drink');
+    const backup = readGuestQuickLogBackup(
+      JSON.stringify(createGuestQuickLogBackup(source.store.getSnapshot().record)),
+    );
+    const target = quickFixture();
+    target.fail(true);
+    expect(() => target.store.restoreGuestBackup(backup)).toThrow('Keep the backup');
+    expect(target.values.get(quickRecordKey('guest'))).toBeUndefined();
+    target.fail(false);
+    target.store.restoreGuestBackup(backup);
+    expect(quickFixture('guest', target.values).store.session()?.id).toBe(sessionId);
+  });
+});
 describe('device-only Quick Log', () => {
   it('links only confirmed imports and restores the link after reload and finish', () => {
     const f = quickFixture();

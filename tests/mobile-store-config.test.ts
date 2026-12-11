@@ -25,6 +25,42 @@ describe('native store configuration', () => {
     });
     expect(config.android?.googleServicesFile).toBe('/fixture/google-services.json');
   });
+  it.each([undefined, 'https://dwdug.vercel.app', 'https://www.dwd.ug'])(
+    'keeps the production association hosts in a build configured with %s',
+    (site) => {
+      vi.stubEnv('EXPO_PUBLIC_SITE_URL', site);
+      const config = appConfig({
+        config: native.expo,
+        projectRoot: '/fixture',
+        staticConfigPath: null,
+        packageJsonPath: '/fixture/package.json',
+      });
+      const hosts = ['dwd.ug', 'dwdug.vercel.app'];
+      expect(config.ios?.associatedDomains).toEqual(hosts.map((host) => `applinks:${host}`));
+      expect(config.android?.intentFilters?.map((filter) => filter.data)).toEqual(
+        hosts.map((host) => [
+          { host, scheme: 'http', pathPrefix: '/join/' },
+          { host, scheme: 'https', pathPrefix: '/join/' },
+        ]),
+      );
+    },
+  );
+  it('keeps an isolated HTTPS build associated with its own host', () => {
+    vi.stubEnv('EXPO_PUBLIC_SITE_URL', 'https://dwd-preview.example');
+    const config = appConfig({
+      config: native.expo,
+      projectRoot: '/fixture',
+      staticConfigPath: null,
+      packageJsonPath: '/fixture/package.json',
+    });
+    expect(config.ios?.associatedDomains).toEqual(['applinks:dwd-preview.example']);
+    expect(config.android?.intentFilters).toHaveLength(1);
+    expect(config.android?.intentFilters?.[0]?.data).toContainEqual({
+      scheme: 'https',
+      host: 'dwd-preview.example',
+      pathPrefix: '/join/',
+    });
+  });
   it.each(['production', 'testing'])(
     'enforces HTTPS for %s even if an Expo command sets development NODE_ENV',
     (profile) => {

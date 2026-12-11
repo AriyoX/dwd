@@ -26,12 +26,12 @@ Check that the printed project ID matches the ID above. All remaining EAS comman
 
 In the Expo dashboard, open this project and add these variables to its **production** environment:
 
-| Variable                               | Value                                                              |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `EXPO_PUBLIC_SUPABASE_URL`             | Your intended dwd Supabase project's HTTPS URL                     |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | That project's public/publishable key                              |
-| `EXPO_PUBLIC_SITE_URL`                 | `https://dwdug.vercel.app` (or your configured production website) |
-| `DWD_APPLE_TEAM_ID`                    | Your Apple Developer team ID                                       |
+| Variable                               | Value                                               |
+| -------------------------------------- | --------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | Your intended dwd Supabase project's HTTPS URL      |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | That project's public/publishable key               |
+| `EXPO_PUBLIC_SITE_URL`                 | `https://dwd.ug` for the production migration build |
+| `DWD_APPLE_TEAM_ID`                    | Your Apple Developer team ID                        |
 
 The checked-in EAS project ID is already configured; leave `EXPO_PUBLIC_EAS_PROJECT_ID` unset unless deliberately changing projects. Local `.env.local` files do not configure EAS cloud builds. Supabase public keys are bundled into the app; never put a service-role key or Apple private key in these public variables. Android's Firebase file is not needed for an iOS build. See [EAS environment variables](https://docs.expo.dev/eas/environment-variables/manage/).
 

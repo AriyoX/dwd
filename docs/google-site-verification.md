@@ -8,15 +8,15 @@ retain verification without additional environment configuration.
 
 1. Sign in to <https://search.google.com/search-console> as
    `ahumuzaariyo@gmail.com`.
-2. Add the **URL prefix** property `https://dwdug.vercel.app/`. Do not choose
-   a Domain property: that requires DNS verification rather than an HTML tag.
+2. Add the **URL prefix** property `https://dwd.ug/` after the apex serves the
+   app directly. To verify an entire Domain property instead, add Google's DNS TXT
+   record in Cloudflare. Retain the existing `https://dwdug.vercel.app/` property.
 3. Choose **HTML tag** and copy the value inside `content="..."`.
 4. The supplied owner's token is already included in the app. Deploy the updated
    app. To use a different token, set `GOOGLE_SITE_VERIFICATION` in the Vercel
    project's **Production** environment before deploying. For local checks, set it in
    `apps/web/.env.local` and restart the development server.
-5. Open the production site while signed out. The root redirects to `/login`,
-   which inherits the verification metadata. Check the page source for
+5. Open the production site while signed out. Check the page source for
    `<meta name="google-site-verification" content="YOUR_TOKEN"/>` inside
    the HTML head.
 6. Click **Verify** in Search Console. Keep the configured token and tag

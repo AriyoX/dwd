@@ -4,7 +4,7 @@ Code name: **dwd**. Shared packages use the `@dwd` scope.
 
 Web and Expo Android/iOS clients share drink logging, planned nights, invitations, memories and account history. Public event albums and an organizer portal run on the web and are accessible from mobile campaign links.
 
-Live app: **https://dwdug.vercel.app** (the original address remains available). Public email delivery is deferred until SMTP setup.
+Open DWD at **https://dwd.ug**. Use **https://dwdug.vercel.app** to recover logs saved on that address. See the [domain migration runbook](docs/domain-migration.md). Public email delivery depends on hosted SMTP setup.
 
 dwd is a web and Expo Android/iOS app for adults who want a shared, factual record of drinks during a night out. Account participants keep ownership of their own plans and logs; a host can separately manage guests who do not have accounts.
 

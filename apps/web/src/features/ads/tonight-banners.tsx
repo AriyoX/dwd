@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, ArrowRight, Megaphone, Moon } from 'lucide-react';
-import { HOUSE_BANNERS, isPublicHttpsUrl, parseBannerAds, type BannerAd } from '@dwd/core';
+import { HOUSE_BANNERS, parseBannerAds, type BannerAd } from '@dwd/core';
+import { bannerDestination, bannerFeedUrl, bannerImageUrl } from './local-ads';
 import styles from './tonight-banners.module.css';
 
 export function TonightBanners({ compact = false }: { compact?: boolean }) {
@@ -22,27 +23,15 @@ export function TonightBanners({ compact = false }: { compact?: boolean }) {
   const trackId = useId();
 
   useEffect(() => {
-    const configuredFeed = process.env['NEXT_PUBLIC_DWD_ADS_URL']?.trim();
-    // The canonical DWD feed is bundled on every deployment, including local/preview.
-    const bundled =
-      !configuredFeed || configuredFeed === 'https://dwdug.vercel.app/tonight-ads.json';
-    const feedUrl = bundled ? '/tonight-ads.json' : configuredFeed;
-    if (configuredFeed && !isPublicHttpsUrl(configuredFeed)) return;
+    const feedUrl = bannerFeedUrl(process.env['NEXT_PUBLIC_DWD_ADS_URL']);
+    if (!feedUrl) return;
     let controller: AbortController | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let mounted = true;
     const replaceAds = (next: BannerAd[]) => {
       if (!mounted) return;
       setAds(
-        !bundled
-          ? next
-          : next.map((ad) => {
-              // The bundled feed's DWD artwork is also available on previews/local web.
-              const image = ad.imageUrl ? new URL(ad.imageUrl) : null;
-              return image?.origin === 'https://dwdug.vercel.app'
-                ? { ...ad, imageUrl: image.pathname }
-                : ad;
-            }),
+        next.map((ad) => (ad.imageUrl ? { ...ad, imageUrl: bannerImageUrl(ad.imageUrl) } : ad)),
       );
       setActive(0);
       track.current?.scrollTo({ left: 0, behavior: 'instant' });
@@ -261,10 +250,7 @@ function BannerCard({
   const destination =
     ad.url ??
     (ad.route === '/join' ? (compact ? '/home#join-night' : '#join-night') : (ad.route ?? '/home'));
-  const href =
-    destination === 'https://dwdug.vercel.app/events/the-link-up'
-      ? '/events/the-link-up'
-      : destination;
+  const href = bannerDestination(destination);
   const external = href.startsWith('https://');
   const artwork = ad.imageUrl && !imageFailed;
   return (

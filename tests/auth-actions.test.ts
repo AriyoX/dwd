@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getClaims: vi.fn(),
@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   rememberConfirmation: vi.fn(),
   clearPendingConfirmation: vi.fn(),
+  headers: vi.fn<() => Promise<Headers>>(),
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -28,7 +29,7 @@ vi.mock('@/features/auth/pending-confirmation', () => ({
   rememberConfirmation: mocks.rememberConfirmation,
   clearPendingConfirmation: mocks.clearPendingConfirmation,
 }));
-vi.mock('@/lib/supabase/env', () => ({ getSiteUrl: () => 'https://dwd.example' }));
+vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('next/navigation', () => ({
   RedirectType: { replace: 'replace' },
   redirect: (url: string) => {
@@ -54,9 +55,21 @@ function form(values: Record<string, string>) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://dwd.example');
+  mocks.headers.mockResolvedValue(new Headers({ host: 'dwd.example' }));
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe('password recovery', () => {
+  it('sends users back to the old host when that is where they requested recovery', async () => {
+    mocks.headers.mockResolvedValue(new Headers({ host: 'dwdug.vercel.app' }));
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
+    await requestPasswordResetAction({}, form({ email: 'person@example.com' }));
+    expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith('person@example.com', {
+      redirectTo: expect.stringMatching(/^https:\/\/dwdug\.vercel\.app\/auth\/confirm\?/),
+    });
+  });
   it('preserves the invitation through the email callback and password reset', async () => {
     mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
     const next = `/join/${'a'.repeat(43)}`;

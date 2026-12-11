@@ -9,12 +9,14 @@ The native App ID is `com.dwd.app`. Web OAuth also needs a separate registered *
 3. Open the new Services ID, enable **Sign in with Apple**, and select **Configure**.
 4. Select the existing DWD primary App ID (`com.dwd.app`). If unavailable, enable Sign in with Apple on that App ID first.
 5. Add these website domains (without `https://` or paths):
-   - `dwdug.vercel.app`
+   - `dwd.ug`
+   - `www.dwd.ug`
+   - `dwdug.vercel.app` during coexistence
    - `kdplbebaotvgcvjggacz.supabase.co`
 6. Add this exact Return URL: `https://kdplbebaotvgcvjggacz.supabase.co/auth/v1/callback`.
 7. Select **Done → Continue → Save**.
 
-This is Supabase's callback, not the website's `/auth/callback` route. Add any custom production domain if DWD later uses one. Apple does not accept localhost as its Return URL.
+Supabase handles Apple’s Return URL and then opens the website’s `/auth/callback` route.
 
 ## 2. Generate the OAuth secret
 
@@ -29,7 +31,7 @@ Open [Supabase's Apple guide](https://supabase.com/docs/guides/auth/social-login
 1. Open [DWD → Authentication → Sign In / Providers → Apple](https://supabase.com/dashboard/project/kdplbebaotvgcvjggacz/auth/providers).
 2. Enable Apple. Set Client IDs to the registered Services ID **first**, followed by `com.dwd.app`. For example: `com.dwd.web,com.dwd.app`.
 3. Paste the generated JWT into **Secret Key (for OAuth)** and save.
-4. In [URL Configuration](https://supabase.com/dashboard/project/kdplbebaotvgcvjggacz/auth/url-configuration), use `https://dwdug.vercel.app` as the production Site URL. Ensure `https://dwdug.vercel.app/auth/callback?**` is allowed, along with the existing native callback URLs.
+4. In [URL Configuration](https://supabase.com/dashboard/project/kdplbebaotvgcvjggacz/auth/url-configuration), add the apex and `www` callback entries listed in [the migration runbook](domain-migration.md). Retain the old web and native callbacks. Set the Site URL to `https://dwd.ug` after the apex serves the app directly.
 5. Test Continue with Apple on the website, then native sign-in. Both flows must remain functional. Check cancellation, return to the requested page, and new-account profile completion.
 
 The client secret is required by web OAuth. The native ID-token flow must retain `com.dwd.app` as an allowed client ID.

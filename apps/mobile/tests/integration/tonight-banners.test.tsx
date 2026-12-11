@@ -172,10 +172,19 @@ describe('Tonight banner placement', () => {
 
   it('uses the deployed DWD feed by default when no mobile override is set', async () => {
     vi.stubEnv('EXPO_PUBLIC_DWD_ADS_URL', undefined);
+    vi.stubEnv('EXPO_PUBLIC_SITE_URL', undefined);
+    runtime.fetch.mockResolvedValue({ ok: true, json: () => ({ ads: [campaign] }) });
+    await mount();
+    expect(runtime.fetch.mock.calls[0]?.[0]).toBe('https://dwd.ug/tonight-ads.json');
+    expect(banners()).toHaveLength(1);
+  });
+
+  it('keeps the default feed on the website selected for this build', async () => {
+    vi.stubEnv('EXPO_PUBLIC_DWD_ADS_URL', undefined);
+    vi.stubEnv('EXPO_PUBLIC_SITE_URL', 'https://dwdug.vercel.app');
     runtime.fetch.mockResolvedValue({ ok: true, json: () => ({ ads: [campaign] }) });
     await mount();
     expect(runtime.fetch.mock.calls[0]?.[0]).toBe('https://dwdug.vercel.app/tonight-ads.json');
-    expect(banners()).toHaveLength(1);
   });
 
   it('hides the placement when the publisher sends an empty feed', async () => {

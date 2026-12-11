@@ -1,10 +1,18 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import origins from '@dwd/core/site-origins.json';
 
 export default function appConfig({ config }: ConfigContext): ExpoConfig {
   const buildProfile: unknown = process.env['EAS_BUILD_PROFILE'];
   const developmentBuild =
     buildProfile === 'development' || (!buildProfile && process.env['NODE_ENV'] === 'development');
-  const site = new URL(process.env['EXPO_PUBLIC_SITE_URL'] || 'https://dwdug.vercel.app');
+  const site = new URL(process.env['EXPO_PUBLIC_SITE_URL']?.trim() || origins.productionOrigin);
+  const productionOrigins = [origins.productionOrigin, ...origins.compatibleOrigins];
+  const linkHosts =
+    site.protocol !== 'https:'
+      ? []
+      : productionOrigins.includes(site.origin) || site.origin === origins.redirectOrigin
+        ? productionOrigins.map((origin) => new URL(origin).hostname)
+        : [site.hostname];
   const rawProject: unknown = process.env['EXPO_PUBLIC_EAS_PROJECT_ID'];
   const rawTeam: unknown = process.env['DWD_APPLE_TEAM_ID'];
   const projectId = typeof rawProject === 'string' ? rawProject : undefined;
@@ -33,20 +41,30 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
           : { NSAllowsArbitraryLoads: false },
       },
       ...(team ? { appleTeamId: team } : {}),
-      ...(site.protocol === 'https:' ? { associatedDomains: [`applinks:${site.hostname}`] } : {}),
+      ...(linkHosts.length
+        ? {
+            associatedDomains: [
+              ...new Set([
+                ...(config.ios?.associatedDomains ?? []),
+                ...linkHosts.map((host) => `applinks:${host}`),
+              ]),
+            ],
+          }
+        : {}),
     },
     android: {
       ...config.android,
       ...(googleServicesFile ? { googleServicesFile } : {}),
-      ...(site.protocol === 'https:'
+      ...(linkHosts.length
         ? {
             intentFilters: [
-              {
-                action: 'VIEW',
+              ...(config.android?.intentFilters ?? []),
+              ...linkHosts.map((host) => ({
+                action: 'VIEW' as const,
                 autoVerify: true,
-                category: ['BROWSABLE', 'DEFAULT'],
-                data: [{ scheme: 'https', host: site.hostname, pathPrefix: '/join/' }],
-              },
+                category: ['BROWSABLE' as const, 'DEFAULT' as const],
+                data: ['http', 'https'].map((scheme) => ({ scheme, host, pathPrefix: '/join/' })),
+              })),
             ],
           }
         : {}),

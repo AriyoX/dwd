@@ -6,7 +6,7 @@
       "title": "Little games. Big roots. Learn Luganda with Baby Steps.",
       "cta": "Join the waitlist",
       "url": "https://www.babystepslearn.com/waitlist",
-      "imageUrl": "https://dwdug.vercel.app/ads/baby-steps.jpg",
+      "imageUrl": "https://dwd.ug/ads/baby-steps.jpg",
       "tone": "amber"
     },
     {
@@ -15,7 +15,7 @@
       "title": "Record your next hit at Super Badass Records.",
       "cta": "Book a session",
       "url": "https://superbadassrecords.com",
-      "imageUrl": "https://dwdug.vercel.app/ads/sbr.jpg",
+      "imageUrl": "https://dwd.ug/ads/sbr.jpg",
       "tone": "plum"
     },
     {
@@ -24,7 +24,7 @@
       "title": "Escape to Sundiata Beach Resort",
       "cta": "Explore the Resort",
       "url": "https://sundiataresort.com/",
-      "imageUrl": "https://dwdug.vercel.app/ads/sundiata.jpg",
+      "imageUrl": "https://dwd.ug/ads/sundiata.jpg",
       "tone": "blue",
       "description": "Your next lakeside getaway awaits."
     },
@@ -34,7 +34,7 @@
       "title": "Discover Kuri Hotel",
       "cta": "Explore Hotel",
       "url": "https://kurihotel.com/",
-      "imageUrl": "https://dwdug.vercel.app/ads/kuri-hotel.jpg",
+      "imageUrl": "https://dwd.ug/ads/kuri-hotel.jpg",
       "tone": "plum",
       "description": "Your next memorable stay starts here."
     },
@@ -45,8 +45,8 @@
       "description": "Relive The Link Up at Salama Springs.",
       "supportingText": "Held 17 October 2026 · Salama Springs",
       "cta": "View event photos",
-      "url": "https://dwdug.vercel.app/events/the-link-up",
-      "imageUrl": "https://dwdug.vercel.app/ads/link-up-banner.jpg",
+      "url": "https://dwd.ug/events/the-link-up",
+      "imageUrl": "https://dwd.ug/ads/link-up-banner.jpg",
       "tone": "forest",
       "sponsored": false
     }

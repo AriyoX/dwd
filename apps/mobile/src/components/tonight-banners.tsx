@@ -13,6 +13,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useReducedMotion } from 'react-native-reanimated';
 import { HOUSE_BANNERS, loadBannerAds, type BannerAd } from '@/lib/banner-ads';
+import { siteUrl } from '@/lib/site';
 import { useTheme } from '@/providers/theme-provider';
 import { Action } from './primary-button';
 import { Notice } from './screen';
@@ -88,8 +89,12 @@ export function TonightBanners({ compact = false }: { compact?: boolean }) {
 
   useFocusEffect(
     useCallback(() => {
-      const feedUrl =
-        process.env.EXPO_PUBLIC_DWD_ADS_URL ?? 'https://dwdug.vercel.app/tonight-ads.json';
+      let feedUrl: string;
+      try {
+        feedUrl = process.env.EXPO_PUBLIC_DWD_ADS_URL ?? `${siteUrl()}/tonight-ads.json`;
+      } catch {
+        return;
+      }
       if (!feedUrl) return;
       const controller = new AbortController();
       const replaceAds = (next: BannerAd[]) => {
