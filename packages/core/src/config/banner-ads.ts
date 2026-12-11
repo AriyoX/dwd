@@ -43,7 +43,7 @@ export interface BannerAd {
 export const HOUSE_BANNERS: BannerAd[] = [
   {
     id: 'dwd-plan',
-    advertiser: 'DWD',
+    advertiser: 'dwd',
     title: 'A little plan.\nA night of your own.',
     cta: 'Start a night',
     route: '/night/new',
@@ -52,7 +52,7 @@ export const HOUSE_BANNERS: BannerAd[] = [
   },
   {
     id: 'dwd-together',
-    advertiser: 'DWD',
+    advertiser: 'dwd',
     title: 'Your night.\nYour people.',
     cta: 'Join your friends',
     route: '/join',
@@ -61,7 +61,7 @@ export const HOUSE_BANNERS: BannerAd[] = [
   },
   {
     id: 'dwd-memories',
-    advertiser: 'DWD',
+    advertiser: 'dwd',
     title: 'Keep the moments.\nRevisit your nights.',
     cta: 'View memories',
     route: '/history',

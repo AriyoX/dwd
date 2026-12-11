@@ -11,7 +11,7 @@ test('public sharing image loads and missing pages offer a way back', async ({ p
   const response = await page.goto('/this-page-does-not-exist', { waitUntil: 'domcontentloaded' });
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Page not found.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to DWD' }).click();
+  await page.getByRole('link', { name: 'Back to dwd' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your night.Your own pace.');
 });
 
@@ -60,6 +60,8 @@ test('public page has accessible questions, support links and sharing metadata',
     'content',
     'http://localhost:3100/share-image',
   );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'dwd');
+  await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'dwd');
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
     'content',
     'summary_large_image',

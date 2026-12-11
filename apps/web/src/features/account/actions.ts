@@ -29,7 +29,7 @@ export async function scheduleAccountDeletionAction(
       return {
         ok: false,
         error:
-          'Reconnect your linked Apple account in DWD, then request deletion. Contact support if you cannot access it.',
+          'Reconnect your linked Apple account in dwd, then request deletion. Contact support if you cannot access it.',
       };
     if (error) throw error;
     const result = z.object({ deleteAfter: z.iso.datetime({ offset: true }) }).safeParse(data);

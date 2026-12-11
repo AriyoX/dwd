@@ -131,8 +131,8 @@ export function ShareInviteDialog({
     try {
       const service = new BrowserShareService();
       const result = await service.share(
-        `Join ${nightTitle} on DWD`,
-        'Join our shared night on DWD.',
+        `Join ${nightTitle} on dwd`,
+        'Join our shared night on dwd.',
         effectiveUrl,
       );
       if (result === 'unavailable') {

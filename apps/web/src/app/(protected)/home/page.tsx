@@ -101,7 +101,7 @@ export default async function HomePage() {
       <TonightBanners />
       <QuickLogSuggestion {...(userId ? { accountId: userId } : {})} />
       <footer className="app-footer">
-        <p>DWD cannot determine sobriety or driving safety.</p>
+        <p>dwd cannot determine sobriety or driving safety.</p>
         <nav aria-label="Legal">
           <Link href="/feedback">Feedback & support</Link>
           <Link href="/privacy">Privacy</Link>

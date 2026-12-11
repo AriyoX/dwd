@@ -43,7 +43,7 @@ export function EmergencyPanel({
           ? 'Location is unavailable or unsupported. These numbers are for Uganda. If you are elsewhere, dial your local emergency number or ask someone nearby.'
           : 'Location is approximate. Check that these emergency numbers apply where you are.'}
       </p>
-      <p className="muted small">A DWD check-in does not call emergency services.</p>
+      <p className="muted small">A dwd check-in does not call emergency services.</p>
       {!profile ? (
         <p className="muted small">
           Use your local emergency number or ask someone nearby for help.

@@ -25,7 +25,7 @@ function worker(status = 204) {
   async function push(
     url: string,
     malformed = false,
-    message = { title: 'DWD notification', body: 'You have a DWD check-in.' },
+    message = { title: 'dwd notification', body: 'You have a dwd check-in.' },
   ) {
     let done: Promise<unknown> = Promise.resolve();
     listeners.get('push')?.({
@@ -82,7 +82,7 @@ describe('service worker notification privacy', () => {
       expect.objectContaining({ credentials: 'include', cache: 'no-store' }),
     );
     expect(app.show).toHaveBeenCalledWith(
-      'DWD notification',
+      'dwd notification',
       expect.objectContaining({ data: { url: '/night/test' } }),
     );
   });
@@ -90,7 +90,7 @@ describe('service worker notification privacy', () => {
     const app = worker();
     await app.push('/night/test?fast=1');
     expect(app.show).toHaveBeenCalledWith(
-      'DWD notification',
+      'dwd notification',
       expect.objectContaining({
         actions: [
           { action: 'log-drink', title: 'Log drink' },
@@ -110,8 +110,8 @@ describe('service worker notification privacy', () => {
         title: 'Alex checked in on you',
         body: 'Alex checked in on you.',
       });
-      expect(app.show).toHaveBeenCalledWith('DWD update', {
-        body: 'Open DWD to check your notifications.',
+      expect(app.show).toHaveBeenCalledWith('dwd update', {
+        body: 'Open dwd to check your notifications.',
         tag: 'dwd-update',
         data: { url: '/account#notifications' },
       });
@@ -122,7 +122,7 @@ describe('service worker notification privacy', () => {
     app.fetch.mockRejectedValueOnce(new Error('offline'));
     await app.push('/night/private');
     expect(app.show).toHaveBeenCalledWith(
-      'DWD update',
+      'dwd update',
       expect.objectContaining({ data: { url: '/account#notifications' } }),
     );
   });
@@ -131,7 +131,7 @@ describe('service worker notification privacy', () => {
     await app.push('/night/private', true);
     expect(app.fetch).not.toHaveBeenCalled();
     expect(app.show).toHaveBeenCalledWith(
-      'DWD update',
+      'dwd update',
       expect.objectContaining({ data: { url: '/account#notifications' } }),
     );
   });
@@ -144,7 +144,7 @@ describe('service worker notification privacy', () => {
     const app = worker();
     await app.push(url);
     expect(app.show).toHaveBeenCalledWith(
-      'DWD notification',
+      'dwd notification',
       expect.objectContaining({ data: { url: '/account' } }),
     );
   });

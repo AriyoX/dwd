@@ -55,8 +55,8 @@ export function PublicFooter() {
         </div>
       </nav>
       <div className={styles['footerBottom']}>
-        <span>© {new Date().getFullYear()} DWD</span>
-        <p>DWD cannot determine sobriety or driving safety.</p>
+        <span>© {new Date().getFullYear()} dwd</span>
+        <p>dwd cannot determine sobriety or driving safety.</p>
       </div>
     </footer>
   );

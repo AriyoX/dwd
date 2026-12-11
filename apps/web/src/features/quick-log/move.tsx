@@ -26,7 +26,7 @@ export function QuickLogMove() {
       <h1 id="move-logs">Move your logs</h1>
       {legacy ? (
         <p>
-          Use the browser or installed DWD app where you logged. Sync or download your logs here
+          Use the browser or installed dwd app where you logged. Sync or download your logs here
           before switching.
         </p>
       ) : null}
@@ -122,7 +122,7 @@ function GuestBackup({ store, legacy }: { store: QuickLogStore; legacy: boolean 
     if (!file) return;
     setReading(true);
     try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('Choose a DWD guest backup under 10 MB.');
+      if (file.size > 10 * 1024 * 1024) throw new Error('Choose a dwd guest backup under 10 MB.');
       setBackup(readGuestQuickLogBackup(await file.text()));
     } catch (error) {
       setIssue(error instanceof Error ? error.message : 'Couldn’t open this backup.');

@@ -87,9 +87,9 @@ export function GetApp() {
       <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
         Get the App
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="DWD on your phone">
+      <Dialog open={open} onClose={() => setOpen(false)} title="dwd on your phone">
         <a className="button button-primary" href="dwd://quick-log">
-          Open the installed DWD app
+          Open the installed dwd app
         </a>
         <p>Or add this site to your home screen from your browser’s Share or menu options.</p>
         <p className="muted small">Sign in here first to carry your logs to the app.</p>

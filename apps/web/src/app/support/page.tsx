@@ -4,7 +4,7 @@ import { LEGAL_CONTACT } from '@dwd/core';
 import { Wordmark } from '@/components/layout/wordmark';
 export const metadata = publicMetadata(
   'Support',
-  'Contact DWD for help, privacy requests, account deletion or content reports.',
+  'Contact dwd for help, privacy requests, account deletion or content reports.',
   '/support',
 );
 export default function SupportPage() {
@@ -14,7 +14,7 @@ export default function SupportPage() {
         <Wordmark />
       </header>
       <article className="legal-copy">
-        <h1>DWD support</h1>
+        <h1>dwd support</h1>
         <p>
           Contact {LEGAL_CONTACT.name} for help, privacy requests, account deletion or reports of
           harmful content.

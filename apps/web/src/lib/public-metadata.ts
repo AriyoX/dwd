@@ -24,21 +24,21 @@ export function publicMetadata(
     alternates: { canonical: path },
     robots: { index, follow: true },
     openGraph: {
-      title: `${title} · DWD`,
+      title: `${title} · dwd`,
       description,
       url: path,
-      siteName: 'DWD',
+      siteName: 'dwd',
       type: 'website',
       locale: 'en_GB',
       images: [
-        { url: '/share-image', width: 1200, height: 630, alt: 'DWD — Your night. Your own pace.' },
+        { url: '/share-image', width: 1200, height: 630, alt: 'dwd — Your night. Your own pace.' },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} · DWD`,
+      title: `${title} · dwd`,
       description,
-      images: [{ url: '/share-image', alt: 'DWD — Your night. Your own pace.' }],
+      images: [{ url: '/share-image', alt: 'dwd — Your night. Your own pace.' }],
     },
   };
 }

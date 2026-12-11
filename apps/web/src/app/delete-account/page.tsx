@@ -20,7 +20,7 @@ export default async function DeleteAccountPage() {
         <Wordmark />
       </header>
       <article className="legal-copy">
-        <h1>Delete your DWD account</h1>
+        <h1>Delete your dwd account</h1>
         <p>
           You can request deletion here without installing the app. In the mobile app, open Account
           → Delete account.
@@ -60,7 +60,7 @@ export default async function DeleteAccountPage() {
           Use password recovery or email{' '}
           <a
             className="text-link"
-            href={`mailto:${LEGAL_CONTACT.email}?subject=DWD%20account%20deletion`}
+            href={`mailto:${LEGAL_CONTACT.email}?subject=dwd%20account%20deletion`}
           >
             {LEGAL_CONTACT.email}
           </a>{' '}

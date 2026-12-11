@@ -12,7 +12,7 @@ export default function NotFound() {
         <h1>Page not found.</h1>
         <p>This link may have changed, or the page may be unavailable to you.</p>
         <Link className="button button-primary" href="/">
-          Back to DWD <ArrowRight size={18} aria-hidden="true" />
+          Back to dwd <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </main>
       <PublicFooter />

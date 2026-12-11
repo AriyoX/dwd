@@ -66,7 +66,7 @@ export function LoginForm({ next }: { next: string }) {
       )}
       <SubmitButton idle="Sign in" pending="Signing in…" />
       <p className="muted small form-switch">
-        New to DWD?{' '}
+        New to dwd?{' '}
         <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-link">
           Create an account
         </Link>

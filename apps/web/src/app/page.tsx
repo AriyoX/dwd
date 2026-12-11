@@ -8,7 +8,7 @@ import { quickEntryDestination } from '@/features/quick-log/entry-routing';
 export const dynamic = 'force-dynamic';
 export const metadata = publicMetadata(
   'Your night. Your own pace.',
-  'Keep count of drinks and chasers, plan a night with mates, and revisit shared memories with DWD. Try Quick Log without an account.',
+  'Keep count of drinks and chasers, plan a night with mates, and revisit shared memories with dwd. Try Quick Log without an account.',
   '/',
 );
 
@@ -31,7 +31,7 @@ export default async function RootPage({
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'WebSite',
-            name: 'DWD',
+            name: 'dwd',
             url: resolveSiteUrl(process.env),
             description:
               'A drink log for your night out. Keep count of drinks and chasers, plan shared nights and revisit memories.',

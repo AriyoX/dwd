@@ -45,7 +45,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
           <CookieSettingsButton />
         </nav>
         <Link className="text-link" href="/">
-          Back to DWD
+          Back to dwd
         </Link>
       </article>
     </main>

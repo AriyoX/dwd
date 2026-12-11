@@ -7,7 +7,7 @@ import styles from '@/components/layout/public-pages.module.css';
 
 export const metadata = publicMetadata(
   'Events',
-  'Events and shared photo memories with DWD.',
+  'Events and shared photo memories with dwd.',
   '/events',
 );
 

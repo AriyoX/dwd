@@ -97,7 +97,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
               <JoinInvitation token={token} nightTitle={preview.nightTitle} accountId={userId} />
             )}
             <a className="button button-secondary" href={`dwd://join/${encodeURIComponent(token)}`}>
-              Open in DWD app
+              Open in dwd app
             </a>
           </Card>
         )}

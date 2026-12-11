@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <em>your own.</em>
         </h2>
         <NightIllustration />
-        <ol className="auth-steps" aria-label="How DWD works">
+        <ol className="auth-steps" aria-label="How dwd works">
           <li>
             <ClipboardList size={20} aria-hidden="true" />
             <span>Start your night</span>

@@ -10,15 +10,15 @@ import { CookiePreferences } from '@/features/privacy/cookie-preferences';
 
 export const metadata: Metadata = {
   metadataBase: new URL(resolveSiteUrl(process.env)),
-  title: { default: 'DWD', template: '%s · DWD' },
+  title: { default: 'dwd', template: '%s · dwd' },
   description: 'Track what you drink during a shared night out.',
-  applicationName: 'DWD',
+  applicationName: 'dwd',
   verification: {
     google:
       process.env['GOOGLE_SITE_VERIFICATION']?.trim() ||
       'N-WnXdt4YgDtDyI4mWTH3fuLIINC2L1WEBP_IjaP_38',
   },
-  appleWebApp: { capable: true, title: 'DWD', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'dwd', statusBarStyle: 'default' },
   icons: {
     icon: [
       { url: '/icons/favicon-16.png?v=plum', sizes: '16x16', type: 'image/png' },

@@ -10,7 +10,7 @@ import { AdminAccessState } from '@/features/events/admin-access-state';
 import styles from '@/features/events/photo-sharing.module.css';
 
 export const metadata: Metadata = {
-  title: 'Events admin · DWD',
+  title: 'Events admin · dwd',
   robots: { index: false, follow: false },
 };
 export const dynamic = 'force-dynamic';

@@ -40,4 +40,4 @@ Sources: [Apple web configuration](https://developer.apple.com/help/account/capa
 
 ## Email signup codes
 
-Before deploying the updated signup screens, open [DWD Authentication email templates](https://supabase.com/dashboard/project/kdplbebaotvgcvjggacz/auth/templates), select **Confirm signup**, and replace its body with [confirmation.html](../supabase/templates/confirmation.html). It uses `{{ .Token }}` and sends no confirmation link. Keep **Confirm email** enabled. If Supabase rejects custom templates with the default sender, configure a verified custom SMTP sender first. Test delivery to a real mailbox, code entry, an incorrect code, and resending. This repository update does not change the hosted template or SMTP settings.
+Email signup uses the [confirmation code template](../supabase/templates/confirmation.html). See [Auth email templates](authentication.md#auth-email-templates) for the complete set and delivery checks.

@@ -58,7 +58,7 @@ export function readGuestQuickLogBackup(raw: string): GuestQuickLogBackup {
   } catch {
     // Schema failures and unrelated files get the same recovery instruction.
   }
-  throw new Error('Choose a guest Quick Log backup downloaded from DWD.');
+  throw new Error('Choose a guest Quick Log backup downloaded from dwd.');
 }
 
 function alreadyRestored(existing: QuickSession, backup: QuickSession) {

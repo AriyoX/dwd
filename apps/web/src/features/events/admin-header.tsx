@@ -18,7 +18,7 @@ export function AdminHeader({
     <header className={styles['adminHeader']}>
       <div className={styles['adminHeading']}>
         <span className={styles['adminBrand']}>
-          <CalendarDays size={17} aria-hidden="true" /> DWD Events{event ? ' / The Link Up' : ''}
+          <CalendarDays size={17} aria-hidden="true" /> dwd Events{event ? ' / The Link Up' : ''}
         </span>
         <h1>{title}</h1>
         {email && <p className={styles['adminIdentity']}>{email}</p>}
@@ -35,7 +35,7 @@ export function AdminHeader({
           </Link>
         )}
         <Link href="/" className={styles['adminNavLink']}>
-          Go to DWD <ArrowUpRight size={16} aria-hidden="true" />
+          Go to dwd <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
         <SignOutButton className={styles['adminNavLink']} />
       </nav>

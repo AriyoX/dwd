@@ -16,7 +16,7 @@ const questions = [
   {
     question: 'What counts as a chaser?',
     answer:
-      'A non-alcoholic follow-up, like water, soda or juice. DWD keeps chasers separate from your drink count.',
+      'A non-alcoholic follow-up, like water, soda or juice. dwd keeps chasers separate from your drink count.',
   },
   {
     question: 'Where are my logs saved?',
@@ -24,9 +24,9 @@ const questions = [
       'Guest logs stay in this browser on this device. Clearing browser data can remove them. Signed-in logs sync to your account.',
   },
   {
-    question: 'Can DWD tell me if I can drive?',
+    question: 'Can dwd tell me if I can drive?',
     answer:
-      'No. A drink count cannot determine sobriety or driving safety. Arrange a safe way home; never use DWD to decide whether to drive.',
+      'No. A drink count cannot determine sobriety or driving safety. Arrange a safe way home; never use dwd to decide whether to drive.',
   },
 ];
 

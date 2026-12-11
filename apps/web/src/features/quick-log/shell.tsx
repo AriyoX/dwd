@@ -25,7 +25,7 @@ export function QuickLogShell({ children }: { children: ReactNode }) {
       </Suspense>
       <footer className="app-footer">
         <p>For adults 18+. Meet your local legal drinking age.</p>
-        <p>Take your time. DWD cannot determine sobriety or driving safety.</p>
+        <p>Take your time. dwd cannot determine sobriety or driving safety.</p>
         <nav aria-label="Legal">
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>

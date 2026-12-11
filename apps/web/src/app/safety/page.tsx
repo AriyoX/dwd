@@ -2,7 +2,7 @@ import { publicMetadata } from '@/lib/public-metadata';
 import { LegalPage } from '@/components/legal-page';
 export const metadata = publicMetadata(
   'Drinking & safety',
-  'Understand what a drink count can and cannot tell you. DWD is for adults of legal drinking age.',
+  'Understand what a drink count can and cannot tell you. dwd is for adults of legal drinking age.',
   '/safety',
 );
 export default function SafetyPage() {
@@ -21,7 +21,7 @@ export default function SafetyPage() {
           {
             title: 'Counts are not measurements',
             paragraphs: [
-              'Quick Log does not record drink sizes or alcohol strength. DWD cannot determine sobriety or driving safety. Do not use a drink count to decide whether you can drive.',
+              'Quick Log does not record drink sizes or alcohol strength. dwd cannot determine sobriety or driving safety. Do not use a drink count to decide whether you can drive.',
             ],
           },
           {

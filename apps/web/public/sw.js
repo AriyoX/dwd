@@ -1,4 +1,4 @@
-/* DWD push worker. It intentionally caches no authenticated responses. */
+/* dwd push worker. It intentionally caches no authenticated responses. */
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -7,8 +7,8 @@ self.addEventListener('push', (event) => {
   } catch {
     payload = {};
   }
-  const title = typeof payload.title === 'string' ? payload.title : 'DWD notification';
-  const body = typeof payload.body === 'string' ? payload.body : 'You have a DWD notification.';
+  const title = typeof payload.title === 'string' ? payload.title : 'dwd notification';
+  const body = typeof payload.body === 'string' ? payload.body : 'You have a dwd notification.';
   const url = safePath(payload.url);
   event.waitUntil(
     (async () => {
@@ -35,8 +35,8 @@ self.addEventListener('push', (event) => {
         }
       }
       if (!authorized) {
-        return self.registration.showNotification('DWD update', {
-          body: 'Open DWD to check your notifications.',
+        return self.registration.showNotification('dwd update', {
+          body: 'Open dwd to check your notifications.',
           tag: 'dwd-update',
           data: { url: '/account#notifications' },
         });

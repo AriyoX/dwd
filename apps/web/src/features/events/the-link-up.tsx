@@ -51,7 +51,7 @@ export function TheLinkUp() {
           </div>
           <div className={styles['quickLogCopy']}>
             <span className={styles['eyebrow']}>
-              <GlassWater size={14} aria-hidden="true" /> DWD Quick Log
+              <GlassWater size={14} aria-hidden="true" /> dwd Quick Log
             </span>
             <h2 id="quick-log-heading">
               Count your <em>shots.</em>
@@ -69,7 +69,7 @@ export function TheLinkUp() {
 
       <footer className={styles['footer']}>
         <div className={styles['footerTop']}>
-          <Link href="/" className={styles['poweredBy']} aria-label="Powered by DWD">
+          <Link href="/" className={styles['poweredBy']} aria-label="Powered by dwd">
             <span>Powered by</span>
             <span className={styles['dwdMark']} aria-hidden="true" />
           </Link>

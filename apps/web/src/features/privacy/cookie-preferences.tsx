@@ -164,7 +164,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
           <div className={styles['copy']}>
             <h2>A few cookies?</h2>
             <p>
-              Essential cookies keep DWD working. Allow optional cookies to remember your homepage
+              Essential cookies keep dwd working. Allow optional cookies to remember your homepage
               demo and try small layout changes? Your drink logs work either way.{' '}
               <Link className="text-link" href="/privacy#browser-storage">
                 Cookie details
