@@ -8,13 +8,9 @@ The hosted redirect allow list now includes `/auth/callback?**` for localhost, t
 
 Signup now uses email codes on web and native. Entering the code confirms the email and establishes a session on that device. The application no longer asks whether a confirmation link was clicked or gates code entry behind an environment flag. The one-hour HttpOnly pending-email cookie contains no password or token. Password-reset emails still use their existing recovery links; older signup links remain supported.
 
-The hosted email template must be updated before deploying this flow. The September setup used Supabase's default sender, and custom-template installation was rejected without custom SMTP. If that setup remains in use:
+On 11 December 2026, the hosted Supabase project switched to the [signup confirmation template](../supabase/templates/confirmation.html), which displays `{{ .Token }}`. Supabase reports that custom SMTP and email confirmation are enabled and issues eight-digit codes that expire after one hour. The Auth Site URL is `https://dwd.ug`, with callback entries for the apex and the legacy hosts.
 
-1. Configure a verified custom SMTP sender in Supabase Auth.
-2. Install `supabase/templates/confirmation.html` as the confirmation template. It includes `{{ .Token }}` and no verification link.
-3. Enable Confirm email in the email provider settings. Deploy/rebuild both clients and test actual delivery, code verification and resending. `DWD_EMAIL_CONFIRMATION_CODE_ENABLED` is obsolete and can be removed.
-
-Do not deploy the code-only screens while the hosted template still sends only links. No SMTP credentials or Google secret belong in the browser. See [email template variables](https://supabase.com/docs/guides/auth/auth-email-templates) and [free-tier template restrictions](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier).
+To verify delivery, sign up with a test inbox, request a new code and enter the latest code in the app. Keep the SMTP and Google credentials in the provider settings. See [email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
 
 ## Email callback repair, October 7, 2026
 
@@ -24,7 +20,7 @@ Code and token-hash links continue through the server verifier. Email and Google
 
 Regression coverage follows a real local Supabase `/verify` link in Chromium and WebKit, then loads a protected page to verify the server session. It also checks invalid fragment sessions, reset-link recovery, invitation preservation, and code verifier selection. Public email delivery and the user's original link were not exercised.
 
-## Release status and verification
+## September release status and verification
 
 Validation passed: production build, TypeScript, lint, 151 unit tests, 142 isolated database assertions, and 33 desktop/mobile browser checks across Chromium and WebKit. The browser checks cover both link-only and code-enabled confirmation, pending-email persistence, invalid codes, confirmation in another tab, Google handoff/cancellation, adult onboarding, and the existing signup/invitation workflows. A read-only hosted OAuth request returned Google's authorization page with the correct Supabase callback.
 

@@ -1,16 +1,18 @@
 # dwd.ug domain migration
 
-The 11 December 2026 checks found that `dwd.ug` redirected to `www.dwd.ug`, The Link Up's R2 bucket accepted uploads from `dwdug.vercel.app` only, and Apple’s association endpoint returned 404 on the two serving hosts. Make the following changes in order.
+The initial 11 December 2026 checks found that `dwd.ug` redirected to `www.dwd.ug`, The Link Up's R2 bucket accepted uploads from `dwdug.vercel.app` only, and Apple’s association endpoint returned 404 on the two serving hosts. The Vercel redirect and Supabase Auth configuration were updated the same day.
 
 ## 1. Serve the apex directly
 
-In the DWD Vercel project's **Settings → Domains**, serve Production directly on `dwd.ug` and `dwdug.vercel.app`. Configure `www.dwd.ug` as a 307 redirect to `dwd.ug`, preserving the path and query. The Vercel project-domain setting leaves Cloudflare DNS in place. Check `/sw.js` revalidation and bypass any custom caching for authenticated responses and API routes.
+In the DWD Vercel project's **Settings → Domains**, `dwd.ug` and `dwdug.vercel.app` are assigned directly to Production. `www.dwd.ug` returns a 307 to `dwd.ug` with the original path and query. The redirect uses the existing Cloudflare DNS records. Browser-only Quick Log data on `www.dwd.ug` stays on that origin.
 
-In Vercel's **Production Environment Variables**, set `NEXT_PUBLIC_SITE_URL=https://dwd.ug` for the new build. Retain the existing Supabase URL and public key. Leave the ad feed override unset for bundled campaigns. If an external feed is intentional, retain `NEXT_PUBLIC_DWD_ADS_URL` and the exact external artwork origins in `NEXT_PUBLIC_DWD_AD_IMAGE_ORIGINS`.
+In Vercel's **Production Environment Variables**, `NEXT_PUBLIC_SITE_URL` is `https://dwd.ug`. Retain the existing Supabase URL and public key. Leave the ad feed override unset for bundled campaigns. If an external feed is intentional, retain `NEXT_PUBLIC_DWD_ADS_URL` and the exact external artwork origins in `NEXT_PUBLIC_DWD_AD_IMAGE_ORIGINS`.
+
+Cloudflare returned a four-hour browser cache lifetime for `https://dwd.ug/sw.js`. In **Cloudflare → Rules → Cache Rules**, apply a cache bypass scoped to `dwd.ug/sw.js` and respect the origin cache header. Verify that the service worker can revalidate. Bypass caching for authenticated responses and API routes if a custom rule covers them.
 
 ## 2. Configure auth and event uploads
 
-- **Supabase → Authentication → URL Configuration.** Add the apex entries for `/auth/callback` and `/auth/confirm`, including the query-bearing patterns in [the hosted configuration](../supabase/hosted/supabase/config.toml). Retain legacy, preview, local and `dwd://auth/callback` entries. Set **Site URL** to `https://dwd.ug`. In **Email Templates**, use [the signup confirmation code template](../supabase/templates/confirmation.html). Verify **SMTP Settings** for public delivery. Existing password-reset links use [the recovery template](../supabase/templates/recovery.html).
+- **Supabase → Authentication.** The Site URL is `https://dwd.ug`. The [hosted redirect list](../supabase/hosted/supabase/config.toml) includes the apex, legacy, preview, local and `dwd://auth/callback` entries. Signup uses [the confirmation code template](../supabase/templates/confirmation.html). Check delivery with a real inbox. Password resets use [the recovery link template](../supabase/templates/recovery.html).
 - **Google Auth Platform → Clients.** On the existing web OAuth client, add `https://dwd.ug` and `https://www.dwd.ug` as Authorized JavaScript origins and retain the old production origin. Add and verify `dwd.ug` under **Branding → Authorized domains** if required by the client. Keep `https://kdplbebaotvgcvjggacz.supabase.co/auth/v1/callback` as the provider redirect URI.
 - **Apple Developer → Identifiers → Services IDs → Sign in with Apple → Configure.** Add `dwd.ug` and `www.dwd.ug` under Website URLs, retain the legacy domains, and use the same Supabase provider callback as above.
 - **Cloudflare → R2 → `the-link-up-memories` → Settings → CORS Policy.** Add both custom origins to the existing browser rule using [the CORS values](link-up-r2-cors.json). Retain the legacy origin, required methods and headers, and private bucket access. In **Turnstile → the event widget → Hostname Management**, add `dwd.ug` and keep `dwdug.vercel.app`. The apex Turnstile entry also covers `www`. Verify a real upload and retry on each serving host.
