@@ -24,6 +24,8 @@ The landing page has live photo browsing, uploads while enabled, downloads and r
 
 Deploy the JSON with the website. Mobile uses that feed on its next screen focus; an overridden external feed needs the same campaign update. New native logging and tour UI still require an updated mobile build.
 
+The Link Up campaign is paused as of 11 December 2026. To resume it, remove `expiresAt` from `the-link-up-2026` in [the public feed](../apps/web/public/tonight-ads.json) and redeploy the website. The public event page is available at `/events/the-link-up`.
+
 ## Connect sponsors now
 
 1. Publish a public JSON file at an HTTPS URL you control. A static file on your existing hosting or CDN works; it does not need an API or database.

@@ -48,7 +48,8 @@
       "url": "https://dwd.ug/events/the-link-up",
       "imageUrl": "https://dwd.ug/ads/link-up-banner.jpg",
       "tone": "forest",
-      "sponsored": false
+      "sponsored": false,
+      "expiresAt": "2026-12-11T00:00:00+03:00"
     }
   ]
 }

@@ -29,6 +29,17 @@ describe('public sponsor feed', () => {
       url: 'https://dwd.ug/events/the-link-up',
     });
   });
+
+  it('pauses The Link Up at the configured cutoff while retaining the other campaigns', () => {
+    const ads = parseBannerAds(campaigns, Date.parse('2026-12-11T00:00:00+03:00'));
+    expect(ads?.map((ad) => ad.id)).toEqual([
+      'baby-steps-waitlist',
+      'super-badass-records-studio',
+      'sundiata-beach-resort',
+      'kuri-hotel',
+    ]);
+  });
+
   it('validates campaigns, labels sponsorship, and preserves their display order', () => {
     const ads = parseBannerAds({
       ads: [campaign, { ...campaign, id: 'weekend', tone: 'amber' }],
