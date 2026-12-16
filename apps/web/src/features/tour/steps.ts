@@ -52,7 +52,7 @@ export const tourSteps: readonly TourStep[] = [
     target: 'drink-options',
     title: 'Chaser and Undo',
     description:
-      'Chaser adds water or soda. Undo reverses a tap. Choose another drink to log something else or edit your plan.',
+      'Chaser adds water or soda. Undo reverses a tap. Use Another drink to log something different.',
     placement: 'top',
     sample: 'night',
     interactive: true,
@@ -63,7 +63,7 @@ export const tourSteps: readonly TourStep[] = [
     target: 'shared-bottles',
     title: 'Share a bottle',
     description:
-      'Choose who shares the bottle. Each person sets their own plan and logs pours from the same bottle.',
+      'Join the practice bottle and log a glass. In your own night, use Find a bottle or enter a name.',
     placement: 'top',
     sample: 'night',
     interactive: true,

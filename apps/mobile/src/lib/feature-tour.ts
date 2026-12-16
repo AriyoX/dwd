@@ -4,14 +4,14 @@ export const FEATURE_TOUR_STEPS = [
     route: '/',
     title: 'Quick Log or Plan a Night',
     message:
-      'Tap the circle for a drink, Shot for a shot or Chaser for water or soda. Undo reverses a tap. In a night, Edit plan changes the main drink.',
+      'Tap the circle to log a drink. Use Shot, Chaser or Undo below it. In a night, use Edit plan to change your main drink.',
   },
   {
     id: 'join',
     route: '/',
     title: 'Join a night',
     message:
-      'Join by invite and review any Quick Log entries to bring over. The host can log for everyone. Give friends access in Group.',
+      'Join by invite and review your Quick Log entries. The host can log for everyone. Open Shared bottles in Tonight to track your own pours.',
   },
   {
     id: 'entries',

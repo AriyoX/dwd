@@ -3,6 +3,7 @@
 import { Camera, Plus, Users, Wine } from 'lucide-react';
 import { MAX_PHOTOS_PER_PERSON_PER_NIGHT, MAX_MEMORY_PHOTO_BYTES } from '@dwd/core';
 import { useEffect, useRef, useState } from 'react';
+import { BottleHint } from '@/features/bottles/bottle-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { PhotoCollection, type VisiblePhoto } from '@/features/photos/photo-collection';
@@ -30,6 +31,7 @@ export function TourBottles() {
         <Plus size={21} aria-hidden="true" />
       </button>
       <Dialog open={open} title="Shared bottles" onClose={() => setOpen(false)}>
+        <BottleHint />
         <article className="bottle-card stack">
           <div className="bottle-card-heading">
             <span className="settings-feature-icon">

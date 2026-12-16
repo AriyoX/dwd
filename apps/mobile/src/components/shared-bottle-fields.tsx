@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { bottleDrinkWord } from '@dwd/core';
+import { BottleHint, BottlePicker } from './bottle-picker';
+import { bottleDrinkWord, bottleDefaults, bottleCheck, bottleCatalog } from '@dwd/core';
 import { type BottleDraft } from '@/lib/night-features';
 import { useTheme } from '@/providers/theme-provider';
 import { Action } from './primary-button';
@@ -26,6 +27,14 @@ export function SharedBottleFields({
   const open = details || error;
   return (
     <View style={{ gap: 16 }}>
+      <BottleHint />
+      <BottlePicker
+        disabled={disabled}
+        onPick={(item) => {
+          onChange(bottleDefaults(item));
+          setDetails(true);
+        }}
+      />
       <TextField
         label="Bottle name"
         value={draft.label}
@@ -95,6 +104,9 @@ export function SharedBottleFields({
       </Action>
       {open ? (
         <>
+          {bottleCatalog.some((item) => item.label === draft.label) && (
+            <Text style={typography.body}>{bottleCheck}</Text>
+          )}
           <TextField
             label="Bottle size (ml)"
             keyboardType="decimal-pad"

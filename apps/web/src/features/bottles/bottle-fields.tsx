@@ -2,7 +2,14 @@
 
 import { Minus, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
-import { bottleDrinkWord, type MemberSnapshot } from '@dwd/core';
+import { BottlePicker, BottleHint } from './bottle-picker';
+import {
+  bottleDefaults,
+  bottleCheck,
+  bottleCatalog,
+  bottleDrinkWord,
+  type MemberSnapshot,
+} from '@dwd/core';
 import type { BottleDraft } from './bottle-draft';
 
 export function DrinkQuantity({
@@ -76,6 +83,13 @@ export function BottleFields({
   }
   return (
     <div className="stack">
+      <BottleHint />
+      <BottlePicker
+        onPick={(item) => {
+          update(bottleDefaults(item));
+          setDetailsOpen(true);
+        }}
+      />
       <div className="field">
         <label htmlFor={`${id}-name`}>Bottle name</label>
         <input
@@ -139,6 +153,9 @@ export function BottleFields({
             {word}
           </span>
         </summary>
+        {bottleCatalog.some((item) => item.label === draft.label) && (
+          <p className="small">{bottleCheck}</p>
+        )}
         <div className="field-grid">
           <div className="field">
             <label htmlFor={`${id}-size`}>Bottle size (ml)</label>

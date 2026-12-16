@@ -3,6 +3,7 @@
 import { ChevronLeft, MoreHorizontal, Plus, Users, Wine } from 'lucide-react';
 import { useRef, useState, type CSSProperties } from 'react';
 import {
+  bottleIllustration,
   bottleDrinkWord,
   bottleMainChoice,
   bottlePlanProgress,
@@ -14,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { sharedBottleAction } from './actions';
+import { BottleArt, BottleHint } from './bottle-picker';
 import { BottleFields, DrinkQuantity } from './bottle-fields';
 import { materializeBottle, newBottleDraft } from './bottle-draft';
 
@@ -144,6 +146,7 @@ export function BottleShelf({
               <Plus size={18} aria-hidden="true" /> Add bottle
             </Button>
           </div>
+          <BottleHint />
           {!active.length && (
             <div className="bottle-empty">
               <Wine size={38} aria-hidden="true" />
@@ -738,7 +741,13 @@ export function BottleProgress({
   );
 }
 
-function BottleVisual({ bottle }: { bottle: Pick<SharedBottle, 'remainingMl' | 'volumeMl'> }) {
+function BottleVisual({
+  bottle,
+}: {
+  bottle: Pick<SharedBottle, 'label' | 'remainingMl' | 'volumeMl'>;
+}) {
+  if (bottleIllustration(bottle.label))
+    return <BottleArt label={bottle.label} fraction={bottle.remainingMl / bottle.volumeMl} large />;
   return (
     <div
       className="bottle-art"

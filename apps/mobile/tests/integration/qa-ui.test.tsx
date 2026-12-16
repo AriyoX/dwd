@@ -33,6 +33,7 @@ const runtime = vi.hoisted(() => ({
   offset: null as null | { get: () => number; set: (value: number) => void },
   animatedStyle: null as null | (() => { transform: { translateX: number }[] }),
 }));
+vi.mock('react-native-svg', () => ({ SvgXml: 'SvgXml' }));
 vi.mock('react-native', () => ({
   Text: 'Text',
   View: 'View',
@@ -201,6 +202,18 @@ describe('custom drink editor', () => {
         (field) => field.props['accessibilityLabel'] === 'Alcohol strength (%)',
       ),
     ).toBe(false);
+    await press('Find a bottle');
+    await input('Search by name or type', 'olmeca gold');
+    await press('Olmeca Gold · Tequila · 1000 ml · 38%');
+    expect(
+      native('TextInput').find((field) => field.props['accessibilityLabel'] === 'Bottle name')
+        ?.props['value'],
+    ).toBe('Olmeca Gold');
+    expect(
+      native('TextInput').find(
+        (field) => field.props['accessibilityLabel'] === 'Alcohol strength (%)',
+      )?.props['value'],
+    ).toBe('38');
     await press('Drink type. Spirit');
     await press('Cocktail');
     expect(

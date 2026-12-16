@@ -23,6 +23,7 @@ import {
 } from '@dwd/data';
 import { Choice } from '@/components/choice';
 import { DrinkQuantity } from '@/components/drink-quantity';
+import { BottleHint, BottleArt } from '@/components/bottle-picker';
 import { SharedBottleFields } from '@/components/shared-bottle-fields';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import { LoadingPanel, Notice, Panel, RetryPanel, Screen } from '@/components/screen';
@@ -187,6 +188,7 @@ function BottleShelf({
   return (
     <>
       <Text style={typography.body}>For {member.displayName}</Text>
+      {page !== 'create' && <BottleHint />}
       {savedNotice ? <Notice dismissible message={savedNotice} /> : null}
       {action.issue || logging.issue ? (
         <Notice dismissible error message={action.issue ?? logging.issue ?? ''} />
@@ -277,12 +279,11 @@ function BottleShelf({
             return (
               <Panel key={bottle.id}>
                 <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-                  <View
-                    accessible={false}
-                    style={{ backgroundColor: colors.primarySoft, padding: 14, borderRadius: 20 }}
-                  >
-                    <Ionicons name="wine-outline" size={28} color={colors.primary} />
-                  </View>
+                  <BottleArt
+                    label={bottle.label}
+                    fraction={bottle.remainingMl / bottle.volumeMl}
+                    large
+                  />
                   <View style={{ flex: 1, gap: 6 }}>
                     <Text accessibilityRole="header" style={typography.sectionTitle}>
                       {bottle.label}

@@ -47,6 +47,20 @@ test('the last partial pour can be logged and undone without editing the plan', 
   await page.goto(`/night/${nightId}`);
   await page.locator('.bottle-launcher').click();
   const form = page.getByRole('dialog', { name: 'Share a bottle', exact: true });
+  await form.getByText('How sharing works').click();
+  await expect(form.getByText(/Undo restores the pour/)).toBeVisible();
+  await form.getByText('How sharing works').click();
+  await form.getByRole('button', { name: 'Find a bottle' }).click();
+  await form.getByRole('searchbox').fill('ug');
+  await page.screenshot({
+    path: `.tmp/bottles-${info.project.name}.png`,
+    animations: 'disabled',
+    style: 'nextjs-portal{visibility:hidden}',
+  });
+  await form.getByRole('button', { name: /Uganda Waragi Gin/ }).click();
+  await expect(form.getByLabel('Bottle name')).toHaveValue('Uganda Waragi');
+  await expect(form.getByLabel('Bottle size (ml)')).toHaveValue('750');
+  await form.locator('summary').filter({ hasText: 'Bottle details' }).click();
   await form.getByLabel('Bottle name').fill('Mini gin');
   await form.getByLabel('Your shots from this bottle').fill('2');
   await form.locator('summary').filter({ hasText: 'Bottle details' }).click();

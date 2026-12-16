@@ -25,6 +25,7 @@ vi.mock('expo-router', () => ({
   }),
   useRouter: () => ({ replace: runtime.replace, push: runtime.push }),
 }));
+vi.mock('react-native-svg', () => ({ SvgXml: 'SvgXml' }));
 vi.mock('react-native', () => ({
   Text: 'Text',
   View: 'View',

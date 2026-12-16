@@ -10,6 +10,8 @@ export * from './legal/documents';
 export * from './config/presets';
 export * from './invites/invitations';
 export * from './permissions/permissions';
+export * from './bottles/catalog';
+export * from './bottles/illustrations';
 export * from './plans/plans';
 export * from './plans/pacing';
 export * from './schemas/schemas';
