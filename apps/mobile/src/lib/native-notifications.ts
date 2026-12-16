@@ -1,5 +1,23 @@
 import { z } from 'zod';
 import type { NotificationEvent } from '@dwd/core';
+export type PushState = 'off' | 'ready' | 'denied' | 'unavailable' | 'connecting' | 'pending';
+
+export function deviceNotificationStatus({
+  state,
+  enabled,
+}: {
+  state: PushState;
+  enabled: boolean;
+}) {
+  return {
+    ready: 'On',
+    off: 'Off',
+    denied: 'Blocked',
+    unavailable: 'Unavailable',
+    connecting: 'Turning on…',
+    pending: enabled ? 'Waiting to turn on' : 'Waiting to turn off',
+  }[state];
+}
 
 const payload = z.object({
   eventId: z.uuid(),
@@ -11,6 +29,7 @@ export function notificationTarget(data: unknown, owner: string) {
   return parsed.success && parsed.data.recipientUserId === owner ? parsed.data : null;
 }
 export function notificationRoute(event: NotificationEvent) {
+  if (event.eventType === 'daily_checkin') return '/quick-log';
   if (event.eventType === 'preplot') {
     const campaign =
       /^\/night\/new\?source=push&campaign=([a-z_]+)&notificationId=([0-9a-f-]+)$/.exec(

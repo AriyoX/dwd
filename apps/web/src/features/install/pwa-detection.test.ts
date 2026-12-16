@@ -4,6 +4,8 @@ import {
   activeInstallDismissal,
   detectPlatform,
   isInstalledPwa,
+  installSteps,
+  unblockSteps,
   notificationPermissionState,
   resolveInstallationState,
 } from './pwa-detection';
@@ -28,10 +30,19 @@ describe('PWA runtime detection', () => {
   });
 
   it('honors and expires a dismissed install prompt cooldown', () => {
+    expect(INSTALL_DISMISSAL_COOLDOWN_MS).toBe(86_400_000);
     const now = 1_800_000_000_000;
     expect(activeInstallDismissal(now - 1_000, now)).toBe(now - 1_000);
     expect(activeInstallDismissal(now - INSTALL_DISMISSAL_COOLDOWN_MS, now)).toBeNull();
     expect(activeInstallDismissal(now + 1_000, now)).toBeNull();
+  });
+
+  it('offers installation and permission recovery for each platform', () => {
+    expect(installSteps('ios').join(' ')).toContain('Home Screen');
+    expect(installSteps('android').join(' ')).toContain('Chrome');
+    expect(installSteps('desktop').join(' ')).toContain('address bar');
+    expect(unblockSteps('ios')).toContain('Allow Notifications');
+    expect(unblockSteps('desktop')).toContain('site settings');
   });
 
   it('represents every notification permission state including unsupported browsers', () => {

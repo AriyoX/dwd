@@ -5,9 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronDown, History, MoreHorizontal } from 'lucide-react';
 import {
   QUICK_LOG_RETENTION,
+  QUICK_SWITCH,
+  quickSwitchDue,
   availableQuickEntries,
   isQuickSessionStale,
   quickCountLabel,
+  quickShotLabel,
+  quickCounts,
   quickLinkedNight,
   quickKindLabel,
   quickCorrectionKind,
@@ -24,6 +28,9 @@ import { useBrowserQuickLog, useQuickStoreState } from './provider';
 import styles from './quick-log.module.css';
 import { QuickLogAds } from './floating-ads';
 import { LinkedQuickLogger } from './linked-logger';
+import { SessionTally } from './session-tally';
+import { nightPrompt } from '@dwd/contracts';
+import { ActiveNightOffer } from './active-night-offer';
 import { QuickLogControls } from './log-controls';
 
 export function QuickLogger({
@@ -93,19 +100,39 @@ function Logger({
     };
   }, []);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 30_000);
+    document.addEventListener('visibilitychange', update);
+    window.addEventListener('focus', update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+      window.removeEventListener('focus', update);
+    };
   }, []);
   const current = store.session(selected);
   const suffix = `?scope=${store.scope === 'guest' ? 'guest' : 'account'}`;
   const stale = continued !== current?.id && isQuickSessionStale(current, now);
   const readOnly = current?.state === 'finished';
+  const [dismissedSwitch, setDismissedSwitch] = useState<string | null>(null);
+  const switchDue = quickSwitchDue(state.record, current, account?.user.id, now);
+  const prompt = current && switchDue ? nightPrompt(`switch:${current.id}`) : null;
+  const switchNight =
+    state.record.intent?.sessionId === current?.id
+      ? (state.record.intent?.nightId ?? undefined)
+      : undefined;
+  function dismissSwitch() {
+    if (!current || !prompt) return;
+    prompt.dismiss(() => localStorage);
+    setDismissedSwitch(current.id);
+  }
   const enabled =
     writable && state.hydrated && !state.blocked && !readOnly && !stale && state.record.eligible;
   const pending = unresolvedQuickTransfers(state.record).find((o) => o.sessionId === current?.id);
   const entries = [...(current?.entries ?? [])]
     .filter((e) => !e.removedAt)
     .sort((a, b) => compareQuickEntries(b, a));
+  const counts = quickCounts(entries);
   const historySessions = state.record.sessions
     .filter(
       (s) =>
@@ -154,19 +181,32 @@ function Logger({
       setContinued(null);
     });
   }
-  function add() {
+  function add(nightId?: string, switching = false) {
     run(() => {
       if (!current) return;
+      const create = switching && Boolean(account) && !nightId;
       if (!pending)
         store.setIntent({
           sessionId: current.id,
           accountId: account?.user.id ?? null,
-          nightId: null,
-          destination: 'choose',
+          nightId: nightId ?? null,
+          destination: create ? 'create' : 'choose',
         });
       if (!store.getSnapshot().saved) throw new Error('Couldn’t save on this device');
+      if (switching) {
+        dismissSwitch();
+        if (create) {
+          router.push('/night/new');
+          return;
+        }
+        if (!account) {
+          const next = `/quick-log/add?scope=guest&sessionId=${current.id}`;
+          router.push(`/login?next=${encodeURIComponent(next)}`);
+          return;
+        }
+      }
       router.push(
-        `/quick-log/add?scope=${store.scope === 'guest' ? 'guest' : 'account'}&sessionId=${current.id}`,
+        `/quick-log/add?scope=${store.scope === 'guest' ? 'guest' : 'account'}&sessionId=${current.id}${nightId ? `&nightId=${nightId}` : ''}`,
       );
     });
   }
@@ -238,11 +278,6 @@ function Logger({
               </Button>
             ) : null}
             <p className="muted small">{QUICK_LOG_RETENTION}</p>
-            {!history ? (
-              <Button type="button" variant="ghost" disabled={!enabled} onClick={() => log('shot')}>
-                Log a shot
-              </Button>
-            ) : null}
             {current ? (
               <p className="muted small">Started {new Date(current.createdAt).toLocaleString()}</p>
             ) : null}
@@ -313,11 +348,9 @@ function Logger({
                     </p>
                     <h2>{quickCountLabel(entries)}</h2>
                   </div>
-                  {entries.some((e) => e.kind === 'shot') ? (
-                    <p className="muted small">
-                      Includes {entries.filter((e) => e.kind === 'shot').length} shots.
-                    </p>
-                  ) : null}
+                  {quickShotLabel(entries) && (
+                    <p className="muted small">{quickShotLabel(entries)}</p>
+                  )}
                   {linked ? (
                     <p className="muted small">
                       {remaining
@@ -378,14 +411,35 @@ function Logger({
         </>
       ) : (
         <>
-          <div className={styles['totals']}>
-            <p className={styles['summary']}>{quickCountLabel(entries)}</p>
-            {entries.length ? (
-              <p className="muted small">
-                {readOnly ? 'Session finished' : quickRelativeTime(current, now)}
-              </p>
-            ) : null}
-          </div>
+          {current &&
+          prompt &&
+          dismissedSwitch !== current.id &&
+          prompt.visible(() => localStorage) ? (
+            <aside className={styles['offer']} aria-label="Switch to a planned night">
+              <strong role="status">{QUICK_SWITCH.title}</strong>
+              <p className="small">{QUICK_SWITCH.benefits}</p>
+              <div className="row">
+                <Button type="button" disabled={!enabled} onClick={() => add(switchNight, true)}>
+                  {account ? QUICK_SWITCH.action : 'Sign in to switch'}
+                </Button>
+                <Button type="button" variant="ghost" onClick={dismissSwitch}>
+                  Keep Quick Log
+                </Button>
+              </div>
+            </aside>
+          ) : null}
+          <SessionTally
+            drinks={counts.drink}
+            chasers={counts.chaser}
+            scope={store.scope === 'guest' ? 'Guest session' : 'Account session'}
+            status={
+              readOnly
+                ? 'Session finished'
+                : entries.length
+                  ? quickRelativeTime(current, now)
+                  : undefined
+            }
+          />
           {stale && current ? (
             <Card className="stack">
               <p>
@@ -423,6 +477,7 @@ function Logger({
             chaserLabel="Log one non-alcoholic chaser"
             undoLabel="Undo last action"
             onLog={() => log('drink')}
+            onShot={() => log('shot')}
             onChaser={() => log('chaser')}
             onUndo={() =>
               run(() => {
@@ -434,8 +489,24 @@ function Logger({
             <p className={styles['announcement']} role="status" aria-live="polite">
               {message}
             </p>
-            <p className="muted small">Chasers are non-alcoholic.</p>
+            <p className="muted small">{quickShotLabel(entries) || 'Chasers are non-alcoholic.'}</p>
           </QuickLogControls>
+          {!switchDue &&
+            account &&
+            current &&
+            !pending &&
+            !stale &&
+            !readOnly &&
+            availableQuickEntries(current).length > 0 &&
+            (!current.claimedBy || current.claimedBy === account.user.id) &&
+            (!state.record.intent?.accountId ||
+              state.record.intent.accountId === account.user.id) && (
+              <ActiveNightOffer
+                key={`${account.user.id}:${current.id}`}
+                onReview={add}
+                disabled={!writable || state.blocked}
+              />
+            )}
           <details className={styles['recent']}>
             <summary>
               Recent activity <ChevronDown size={18} aria-hidden="true" />
@@ -489,56 +560,55 @@ function Logger({
               </div>
             ))}
           </details>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={
-              !writable ||
-              !current ||
-              (!pending && !availableQuickEntries(current).length) ||
-              state.blocked
-            }
-            onClick={add}
-          >
-            {pending ? 'Check adding logs to a night' : 'Add to a night'}
-          </Button>
-          {!readOnly ? (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!writable || !current}
-              onClick={() =>
-                run(() => {
-                  if (current) {
-                    store.finish(current.id);
-                    setSelected(current.id);
-                    setMessage('Session finished');
-                  }
-                })
-              }
-            >
-              Finish session
-            </Button>
-          ) : (
-            <>
-              <Button type="button" variant="ghost" disabled={!writable} onClick={startNew}>
-                Start another session
-              </Button>
-              {!current.entries.some((e) => e.destination) && !pending ? (
+          {current && (
+            <div className={styles['sessionActions']}>
+              {(pending || availableQuickEntries(current).length > 0) && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!writable || state.blocked}
+                  onClick={() => add()}
+                >
+                  {pending ? 'Check adding logs to a night' : 'Add to a night'}
+                </Button>
+              )}
+              {!readOnly ? (
                 <Button
                   type="button"
                   variant="ghost"
                   disabled={!writable}
                   onClick={() =>
                     run(() => {
-                      store.reopen(current.id);
+                      store.finish(current.id);
+                      setSelected(current.id);
+                      setMessage('Session finished');
                     })
                   }
                 >
-                  Reopen session
+                  Finish session
                 </Button>
-              ) : null}
-            </>
+              ) : (
+                <>
+                  <Button type="button" variant="ghost" disabled={!writable} onClick={startNew}>
+                    Start another session
+                  </Button>
+                  {!current.entries.some((e) => e.destination) && !pending ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={!writable}
+                      onClick={() =>
+                        run(() => {
+                          store.reopen(current.id);
+                        })
+                      }
+                    >
+                      Reopen session
+                    </Button>
+                  ) : null}
+                </>
+              )}
+            </div>
           )}
         </>
       )}

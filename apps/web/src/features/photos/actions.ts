@@ -1,8 +1,18 @@
 'use server';
 
 import { z } from 'zod';
-import { deleteNightPhoto, getNightPhotos, registerNightPhoto } from '@dwd/data';
-import { MAX_MEMORY_PHOTO_BYTES, type NightPhoto } from '@dwd/core';
+import {
+  deleteNightPhoto,
+  getNightMemoryStatus,
+  getNightPhotos,
+  registerNightPhoto,
+} from '@dwd/data';
+import {
+  MAX_MEMORY_PHOTO_BYTES,
+  MAX_PHOTOS_PER_PERSON_PER_NIGHT,
+  type NightMemoryStatus,
+  type NightPhoto,
+} from '@dwd/core';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
 const nightIdSchema = z.uuid();
@@ -26,14 +36,18 @@ async function authenticatedClient() {
 export async function getNightPhotosAction(
   input: unknown,
 ): Promise<
-  { ok: true; photos: Array<NightPhoto & { url: string }> } | { ok: false; error: string }
+  | { ok: true; status: NightMemoryStatus; photos: Array<NightPhoto & { url: string }> }
+  | { ok: false; error: string }
 > {
   const parsed = nightIdSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'That night is invalid.' };
   try {
     const client = await authenticatedClient();
-    const photos = await getNightPhotos(client, parsed.data);
-    if (photos.length === 0) return { ok: true, photos: [] };
+    const [photos, status] = await Promise.all([
+      getNightPhotos(client, parsed.data),
+      getNightMemoryStatus(client, parsed.data),
+    ]);
+    if (photos.length === 0) return { ok: true, status, photos: [] };
     const { data, error } = await client.storage.from('night-memories').createSignedUrls(
       photos.map((photo) => photo.objectPath),
       60,
@@ -42,6 +56,7 @@ export async function getNightPhotosAction(
     const urls = new Map(data.map((item) => [item.path, item.signedUrl]));
     return {
       ok: true,
+      status,
       photos: photos.flatMap((photo) => {
         const url = urls.get(photo.objectPath);
         return url ? [{ ...photo, url }] : [];
@@ -66,7 +81,13 @@ export async function registerNightPhotoAction(
   } catch (cause) {
     const code = cause && typeof cause === 'object' && 'code' in cause ? cause.code : null;
     if (code === '54000')
-      return { ok: false, error: 'You can save up to 2 photos per night.', permanent: true };
+      return {
+        ok: false,
+        error: `You can upload up to ${MAX_PHOTOS_PER_PERSON_PER_NIGHT} photos per night.`,
+        permanent: true,
+      };
+    if (code === '42501')
+      return { ok: false, error: 'Photo uploads are closed for this night.', permanent: true };
     if (code === '22023')
       return {
         ok: false,

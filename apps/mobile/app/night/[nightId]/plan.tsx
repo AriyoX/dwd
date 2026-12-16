@@ -60,6 +60,7 @@ function MemberPlan({
   refresh: () => Promise<void>;
 }) {
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const { client } = useSupabase();
   const [items, setItems] = useState<PlanItemInput[]>(() =>
     member.planItems.filter((p) => !p.archivedAt),
@@ -89,7 +90,10 @@ function MemberPlan({
     await action.run(
       () => replaceMemberPlan(client, member.id, parsed.data.items, parsed.data.expectedRevision),
       undefined,
-      () => router.dismissTo(`/night/${snapshot.night.id}`),
+      () => {
+        if (from === 'quick-log' && router.canGoBack()) router.back();
+        else router.dismissTo(`/night/${snapshot.night.id}`);
+      },
     );
   }
   return (

@@ -19,7 +19,7 @@ Implemented 2 October 2026, using the web flows and existing shared contracts/da
 - Creation uses `addManagedGuest` with a stable request key for immediate retries. Form validation reuses the shared guest/plan schemas.
 - The logging selector and grouped people list expose guest logging and plan editing. Guest management opens on demand; removal confirms that previous entries remain in the recap.
 - Plan sheets accept a member destination and apply the shared ownership/host permission rules. The original plan revision stays attached to the draft; external changes require reopening it. Unsaved plan changes must be saved before switching to bottle planning.
-- Account members retain control of their own plans/logs. A host cannot edit or log for another account member. Removed guests and ended nights lose mutation controls.
+- Group lets an account member grant or revoke logging for this night. Hosts can already log for joined members. Choose a name to log that person’s planned drinks and chasers. Plan edits and custom drinks remain with the account owner. Losing permission stops the logger until they choose to return to their own log.
 
 ## Shared bottles
 

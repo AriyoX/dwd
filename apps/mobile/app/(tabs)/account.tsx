@@ -15,6 +15,7 @@ import { useTheme, useThemedStyles } from '@/providers/theme-provider';
 import type { ThemeColors, makeTypography } from '@/theme/tokens';
 import { NavigationRow } from '@/components/navigation-row';
 import { useNotifications } from '@/providers/notifications-provider';
+import { deviceNotificationStatus } from '@/lib/native-notifications';
 
 export default function AccountScreen() {
   const router = useRouter();
@@ -136,12 +137,13 @@ export default function AccountScreen() {
         <SettingsSection title="Your nights">
           <NavigationRow
             label="Notifications"
+            detail={deviceNotificationStatus(notifications)}
             icon="notifications-outline"
             onPress={() => router.push('/notifications')}
           />
           <TourTarget id="reminders">
             <NavigationRow
-              label="Night reminders"
+              label="Reminder settings"
               icon="time-outline"
               onPress={() => router.push('/reminders')}
             />

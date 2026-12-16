@@ -10,6 +10,15 @@ import {
 const id = '91000000-0000-4000-8000-000000000001';
 const route = `/night/new?source=push&campaign=friday_preplot&notificationId=${id}`;
 describe('pre-plot routing', () => {
+  it('opens Quick Log for daily reminders regardless of the supplied URL', () => {
+    expect(
+      notificationRoute({
+        id,
+        eventType: 'daily_checkin',
+        deepLink: 'https://example.invalid',
+      } as NotificationEvent),
+    ).toBe('/quick-log');
+  });
   it('keeps campaign attribution through a signed-out cold start', () => {
     const store = new Map<string, string>();
     const handoff = new AuthHandoff({

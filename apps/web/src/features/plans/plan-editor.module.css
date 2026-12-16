@@ -1,0 +1,103 @@
+.editor :global(.choice) {
+  min-height: 50px;
+}
+.editor :global(.plan-item) {
+  gap: 4px;
+  padding: 14px 14px 6px;
+  background: var(--surface);
+  border-radius: 18px;
+}
+.editor :global(.plan-item):has(input[type='radio']:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface));
+}
+.editor :global(.preset-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+}
+.editor :global(.preset-grid) button {
+  font-size: 0.9rem;
+  gap: 4px;
+  min-height: 48px;
+}
+.itemHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.itemHeader h3 {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+.quantity button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  background: transparent;
+  color: var(--action);
+  border: 0;
+  border-radius: 14px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.quantity button:active {
+  background: var(--primary-soft);
+}
+.quantity button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.number input:global(.input) {
+  width: 48px;
+  height: 44px;
+  min-height: 44px;
+  text-align: center;
+  padding: 0;
+  appearance: textfield;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.number input::-webkit-inner-spin-button,
+.number input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.details {
+  border-top: 1px solid var(--border);
+}
+.details summary {
+  padding: 12px 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--action);
+  font-weight: 600;
+}
+.details[open] {
+  padding-bottom: 12px;
+}
+
+@media (max-height: 800px) {
+  .editor:global(.stack) {
+    gap: 10px;
+  }
+  .editor :global(.preset-grid) button {
+    padding: 6px;
+  }
+  .editor :global(.plan-item) {
+    padding: 10px 12px 4px;
+    gap: 0;
+  }
+}

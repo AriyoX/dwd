@@ -5,8 +5,15 @@
   min-width: 0;
 }
 .quickHeader {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
   gap: 8px;
   flex-wrap: wrap;
+}
+.quickHeader :global(.wordmark) {
+  width: 80px;
+  height: 36px;
 }
 .headerActions {
   display: flex;
@@ -29,6 +36,21 @@
   width: min(calc(100% - 50px), calc(36rem - 18px));
   border-radius: 20px;
   box-shadow: 0 8px 32px #160b1230;
+}
+/* Smaller viewports need the whole screen for the counter and its controls. */
+@media (max-height: 800px) {
+  .adDock {
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin-inline: auto;
+    width: min(100%, calc(36rem - 18px));
+  }
+}
+@media (min-height: 801px) {
+  :global(.quick-log-shell):has(.adDock) {
+    --quick-ad-height: var(--quick-banner-height, 0px);
+  }
 }
 .adClose {
   position: absolute;
@@ -82,20 +104,10 @@
     backdrop-filter: none;
   }
 }
-.entryCard {
-  position: relative;
-  border-radius: 2rem;
-  border-color: var(--primary);
-  background: linear-gradient(120deg, var(--primary-container), var(--surface));
-  box-shadow:
-    0 10px 28px #160b1224,
-    inset 0 1px 0 #ffffff18;
-}
 .entryCard > span:first-child {
   border-radius: 50%;
   background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 0 0 6px var(--primary-container);
 }
 .header .homepageHeading {
   font-size: clamp(2rem, 7vw, 3rem);
@@ -130,9 +142,10 @@
 }
 .header h1 {
   flex: 1;
-  font-size: 1.25rem;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
+  font:
+    400 clamp(1.65rem, 4vw, 2.25rem)/1.12 Georgia,
+    serif;
+  letter-spacing: -0.045em;
 }
 .historyShortcut {
   min-width: 3rem;
@@ -210,29 +223,62 @@
   overscroll-behavior: contain;
   box-shadow: 0 12px 32px #160b121a;
 }
-.totals {
-  display: grid;
-  gap: 0.375rem;
-  text-align: center;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 1.5rem;
-  background: var(--surface);
+.nightLink {
+  min-height: 48px;
+  overflow-wrap: anywhere;
 }
-.summary {
-  font-size: clamp(1.5rem, 6.5vw, 2rem);
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+.tally {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+.tallyHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.tallyCounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+.tallyCounts > .count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.tallyCounts > span:last-child {
+  border-left: 1px solid var(--border);
+}
+.tallyCounts b {
+  font-size: clamp(2rem, 8vw, 2.5rem);
+  line-height: 1.1;
+  color: var(--action);
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
+}
+.count > span {
+  font-size: 0.9rem;
+  text-transform: capitalize;
 }
 .logControl {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  padding-block: 1rem 0.5rem;
+  gap: 12px;
+  min-width: 0;
+  padding-block: 4px;
+}
+.logControl > p,
+.logControl > span {
+  text-align: center;
 }
 .secondaryActions {
   display: flex;
@@ -246,29 +292,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: min(100%, 22rem);
-  padding: 12px 16px;
-  border: 1px solid var(--accent);
-  border-radius: 18px;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
 }
 .mainDrinkCopy {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .mainDrinkCopy strong {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   line-height: 1.3;
 }
-.mainDrinkLabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
+.mainDrinkCopy > span:first-child {
+  flex-basis: 100%;
+  color: var(--muted);
 }
 .secondaryActions button {
   min-height: 3rem;
@@ -279,18 +322,19 @@
 }
 .logControl .tap {
   flex-direction: column;
-  width: min(100%, 14.5rem);
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, var(--log-diameter, 14.5rem));
   aspect-ratio: 1;
-  min-height: 0;
-  gap: 0.75rem;
+  padding: 1.5rem;
   font-size: 1.375rem;
   line-height: 1.3;
   text-align: center;
   overflow-wrap: anywhere;
-  padding: 1.5rem;
   border-radius: 50%;
   border: 6px solid var(--primary-container);
   box-shadow: 0 8px 24px #160b1214;
+  scroll-margin-block: 12px calc(16px + var(--quick-ad-height, 0px));
   transition:
     transform 100ms var(--ease-out),
     opacity 100ms var(--ease-out);
@@ -324,6 +368,27 @@
 .controls button,
 .controls a {
   min-height: 3rem;
+}
+.logControl .secondaryActions {
+  gap: 8px 12px;
+  width: min(100%, 21rem);
+  scroll-margin-bottom: calc(16px + var(--quick-ad-height, 0px));
+}
+.logControl .secondaryActions button {
+  min-width: 6.5rem;
+}
+.logControl .secondaryActions button:nth-child(3) {
+  flex-basis: 100%;
+}
+.sessionActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.sessionActions > button {
+  flex: 1 1 auto;
+  padding-inline: 12px;
 }
 .recent summary {
   min-height: 3.5rem;
@@ -386,31 +451,37 @@
   z-index: 34;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: max(24px, env(safe-area-inset-left, 0px));
-  width: min(380px, calc(100vw - 48px));
-  padding: 10px 14px 14px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: 0 12px 48px #160b1226;
-}
-.suggestionHeading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-left: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
+  width: min(352px, calc(100vw - 48px));
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 6px 26px #160b121a;
 }
-.suggestionHeading button {
+.suggestion > div {
+  flex: 1;
+  min-width: 0;
+}
+.suggestion > button {
   min-width: 44px;
-  min-height: 44px;
   padding: 8px;
 }
 .suggestion .entryCard {
-  box-shadow: none;
-  padding: 16px;
-  border-radius: 16px;
+  gap: 12px;
+  padding: 4px 10px 4px 4px;
+  border: none;
+}
+.suggestion .entryCard > span:first-child {
+  width: 40px;
+  height: 40px;
+}
+.suggestion .entryCard strong {
+  font-size: 1rem;
+}
+.suggestion .entryCard > svg {
+  display: none;
 }
 @media (max-width: 620px) {
   .suggestion {
@@ -418,4 +489,96 @@
     left: 18px;
     width: calc(100vw - 36px);
   }
+}
+
+.offer {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.offer strong {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+.offer > div {
+  flex-wrap: wrap;
+}
+.offer button {
+  min-height: 46px;
+  flex: 1 1 auto;
+}
+.logControl .secondaryActions[data-quick-actions] {
+  gap: 6px;
+  width: min(100%, 23rem);
+}
+.logControl .secondaryActions[data-quick-actions] button {
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 5px;
+  padding-inline: 10px;
+}
+@media (max-width: 360px) {
+  .secondaryActions[data-quick-actions] button {
+    font-size: 0.875rem;
+  }
+  .logControl .secondaryActions[data-quick-actions] button {
+    padding-inline: 6px;
+  }
+}
+
+/* Keep the review action in reach without shrinking the logging circle. */
+@media (max-height: 800px) {
+  :global(.quick-log-shell):has(.logger) {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+  }
+  .quickHeader {
+    padding-bottom: 0;
+    margin-bottom: 2px;
+  }
+  .logger {
+    gap: 8px;
+  }
+  .tally {
+    padding-block: 9px;
+  }
+  .tallyCounts {
+    margin-top: 4px;
+  }
+  .logControl {
+    gap: 8px;
+    padding-block: 0;
+  }
+  .logControl .secondaryActions:not([data-quick-actions]) {
+    gap: 6px;
+  }
+  .logControl .secondaryActions:not([data-quick-actions]) button {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .mainDrink {
+    padding: 5px 10px;
+    min-height: 40px;
+  }
+  .mainDrinkCopy > span:first-child {
+    flex-basis: auto;
+  }
+  .mainDrink button {
+    min-height: 44px;
+    padding: 6px;
+  }
+  .offer {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+}
+:global(.quick-log-shell):has(.offer) .adDock {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin-inline: auto;
+  width: min(100%, calc(36rem - 18px));
 }

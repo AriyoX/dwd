@@ -2,42 +2,40 @@ export const FEATURE_TOUR_STEPS = [
   {
     id: 'start',
     route: '/',
-    title: 'Start a night',
+    title: 'Quick Log or Plan a Night',
     message:
-      'Start Tonight offers Quick Log for a simple count or Plan a Night for drinks, mates and an end time.',
+      'Tap the circle for a drink, Shot for a shot or Chaser for water or soda. Undo reverses a tap. In a night, Edit plan changes the main drink.',
   },
   {
     id: 'join',
     route: '/',
-    title: "Join a friend's night",
-    message: 'Open an invite from a friend, then join with your own drink plan.',
+    title: 'Join a night',
+    message:
+      'Join by invite and review any Quick Log entries to bring over. The host can log for everyone. Give friends access in Group.',
   },
   {
     id: 'entries',
     route: '/history',
-    title: 'Look back on your nights',
-    message:
-      'Finished nights appear here. Open a recap to see your entries and add photo memories.',
+    title: 'Past nights',
+    message: 'Open a recap for your entries or Memories for photos shared during the night.',
   },
   {
     id: 'notifications',
     route: '/notifications',
-    title: 'Stay in the loop',
-    message:
-      'Manage notifications for reminders and check-ins on this page. Messages appear in the inbox below.',
+    title: 'Notifications',
+    message: 'Manage reminders and check-ins here. Your messages appear in the inbox.',
   },
   {
     id: 'reminders',
     route: '/account',
-    title: 'Choose your reminders',
-    message: 'Open Night reminders to choose when DWD reminds you to log a drink or have a chaser.',
+    title: 'Reminder settings',
+    message: 'Choose a daily Quick Log check-in or reminders during a night.',
   },
   {
     id: 'settings',
     route: '/account',
-    title: 'Make it yours',
-    message:
-      'Choose your appearance here. To replay this tour, open Explore DWD in Help & privacy.',
+    title: 'Appearance',
+    message: 'Choose a theme here. To replay the tour, open Explore DWD in Help & privacy.',
   },
 ] as const;
 

@@ -59,7 +59,8 @@ describe('tour routes', () => {
       target: 'reminders',
       interactive: true,
     });
-    expect(finalStep?.description).toContain('easy to forget');
+    expect(finalStep?.description).toContain('daily Quick Log check-in');
+    expect(finalStep?.description).toContain('Install dwd first');
   });
   it('returns only to normal app pages and preserves a real invitation setup', () => {
     expect(normalReturnPath('/night/real?setup=1')).toBe('/night/real?setup=1');

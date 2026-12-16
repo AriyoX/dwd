@@ -409,7 +409,7 @@ function Setup({ owner }: { owner: string }) {
                 defaultExpanded={draft.guests.length > 0}
                 disabled={frozen || editing}
               >
-                <Notice message="Only add guests who agree to you recording their drinks. Friends with DWD can join by invite." />
+                <Notice message="Invite friends when the night starts. They choose their drinks and you can log for them as host. Only add guests who agree to you tracking them without an account." />
                 {draft.guests.map((guest) => (
                   <Panel key={guest.clientId}>
                     <TextField

@@ -13,11 +13,7 @@ export default function WelcomeScreen() {
   const { colors, typography } = useTheme();
   const router = useRouter();
   return (
-    <Screen
-      contentStyle={{ gap: 32, paddingBottom: 24 }}
-      footer={<QuickLogSuggestion />}
-      floatingFooter
-    >
+    <Screen contentStyle={{ gap: 24, paddingBottom: 24 }}>
       <AuthHeader />
       {access !== 'signed-out' ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -43,11 +39,7 @@ export default function WelcomeScreen() {
               variant="secondary"
               onPress={() => router.push('/auth/sign-in')}
             />
-            <PrimaryButton
-              label="Log now"
-              variant="quiet"
-              onPress={() => router.push('/quick-log?scope=guest')}
-            />
+            <QuickLogSuggestion />
           </View>
           <LegalLinks />
         </>

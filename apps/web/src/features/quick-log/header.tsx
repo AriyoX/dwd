@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import type { QuickLogStore } from '@dwd/contracts';
 import { Wordmark } from '@/components/layout/wordmark';
+import { InstallHint } from '@/features/install/install-hint';
 import { Button } from '@/components/ui/button';
 import { AccountBenefits, GetApp } from './account-benefits';
 import { useBrowserQuickLog, useQuickStoreState } from './provider';
@@ -23,10 +24,15 @@ export function QuickLogHeader() {
             </Button>
           )
         ) : null}
-        <GetApp />
+        <GetApp guest={!session} />
       </div>
     </header>
   );
+}
+
+export function QuickSetupHint() {
+  const { session } = useBrowserQuickLog();
+  return session ? <InstallHint key={session.user.id} /> : null;
 }
 
 function GuestSignIn({ store, writable }: { store: QuickLogStore; writable: boolean }) {

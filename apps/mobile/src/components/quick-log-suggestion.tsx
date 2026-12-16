@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { quickCountLabel } from '@dwd/core';
+import { quickCountLabel, quickLinkedNight } from '@dwd/core';
 import { useQuickLog } from '@/hooks/use-quick-log';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useTheme } from '@/providers/theme-provider';
-import { Action } from './primary-button';
+import { Action, PrimaryButton } from './primary-button';
 
 const seen = new Set<string>();
 
-export function QuickLogSuggestion() {
+export function QuickLogSuggestion({ resumeOnly = false }: { resumeOnly?: boolean }) {
   const { session, status } = useSupabase();
   const own = useQuickLog();
   const guest = useQuickLog(true);
@@ -21,10 +21,11 @@ export function QuickLogSuggestion() {
   const key = `dwd.quick-log.suggestion.v1:${session?.user.id ?? 'guest'}`;
   const guestSession = guest.store.session();
   const current = own.store.session() ?? (guestSession?.claimedBy ? undefined : guestSession);
-  const destination = current?.scope === 'guest' ? '/quick-log?scope=guest' : '/quick-log';
+  const destination =
+    current?.scope === 'guest' || !session ? '/quick-log?scope=guest' : '/quick-log';
 
   useEffect(() => {
-    if (status === 'loading' || evaluated.current === key) return;
+    if (resumeOnly || status === 'loading' || evaluated.current === key) return;
     evaluated.current = key;
     let dismissed = seen.has(key);
     try {
@@ -35,7 +36,7 @@ export function QuickLogSuggestion() {
     }
     seen.add(key);
     queueMicrotask(() => setVisible(!dismissed));
-  }, [key, status]);
+  }, [key, resumeOnly, status]);
 
   useEffect(() => {
     if (!visible) return;
@@ -52,18 +53,46 @@ export function QuickLogSuggestion() {
     };
   }, [visible]);
 
-  if (!visible) return null;
+  if (resumeOnly && !current) return null;
+  if (!current && !visible) {
+    return (
+      <PrimaryButton label="Log now" variant="quiet" onPress={() => router.push(destination)} />
+    );
+  }
+  const counts =
+    current &&
+    (quickLinkedNight(current) ? 'Linked to your night' : quickCountLabel(current.entries));
+  const title = current ? 'Resume Quick Log' : 'Log now';
   return (
-    <View style={{ padding: 16, borderRadius: 22, backgroundColor: colors.surfaceSoft, gap: 8 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 20,
+        backgroundColor: colors.surfaceSoft,
+        gap: 8,
+      }}
+    >
+      <Action
+        label={counts ? `${title}, ${counts}` : title}
+        onPress={() => {
+          setVisible(false);
+          router.push(destination);
         }}
+        containerStyle={{ flex: 1 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        <Text style={{ ...typography.body, flex: 1 }}>Just keeping count?</Text>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '600' }}>{title}</Text>
+          {counts ? (
+            <Text style={{ ...typography.body, color: colors.muted, fontSize: 13 }}>{counts}</Text>
+          ) : null}
+        </View>
+        <Ionicons name="arrow-forward" size={20} color={colors.primary} accessible={false} />
+      </Action>
+      {!current && (
         <Action
           label="Dismiss Quick Log suggestion"
           onPress={() => setVisible(false)}
@@ -71,27 +100,7 @@ export function QuickLogSuggestion() {
         >
           <Ionicons name="close" size={20} color={colors.muted} accessible={false} />
         </Action>
-      </View>
-      <Action
-        label={current ? 'Resume Quick Log' : 'Log now'}
-        onPress={() => {
-          setVisible(false);
-          router.push(destination);
-        }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-      >
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '600' }}>
-            {current ? 'Resume Quick Log' : 'Log now'}
-          </Text>
-          {current ? (
-            <Text style={{ ...typography.body, color: colors.muted, fontSize: 13 }}>
-              {quickCountLabel(current.entries)}
-            </Text>
-          ) : null}
-        </View>
-        <Ionicons name="arrow-forward" size={20} color={colors.primary} accessible={false} />
-      </Action>
+      )}
     </View>
   );
 }

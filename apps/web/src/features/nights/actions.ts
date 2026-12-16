@@ -19,6 +19,7 @@ import {
   getNightSnapshot,
   leaveNight,
   removeManagedGuest,
+  setNightLogPermission,
   replaceMemberPlan,
   startNightOut,
 } from '@dwd/data';
@@ -142,6 +143,30 @@ export async function replacePlanAction(input: unknown): Promise<NightActionResu
       return { ok: false, error: message };
     }
     return { ok: false, error: 'You are not allowed to adjust this plan.' };
+  }
+}
+
+export async function setLoggingAccessAction(
+  ownerId: string,
+  loggerId: string,
+  allow: boolean,
+): Promise<NightActionResult<NightSnapshot>> {
+  try {
+    const client = await authenticatedClient();
+    return {
+      ok: true,
+      data: await setNightLogPermission(
+        client,
+        z.uuid().parse(ownerId),
+        z.uuid().parse(loggerId),
+        z.boolean().parse(allow),
+      ),
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Couldn’t update logging access. Check your connection and refresh the group.',
+    };
   }
 }
 

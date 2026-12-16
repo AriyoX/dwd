@@ -6,6 +6,10 @@ Quick Log stays visible on web Home and mobile Tonight with or without an active
 
 Planned and linked loggers highlight the main drink above the circle, including its name, serving size and strength. Imported count-only drinks consume the planned number of drinks without receiving invented alcohol measurements. Every additional drink beyond the plan asks for its own confirmation, whether logged from the circle, drink picker or shared bottle. The same check applies offline; missed entries retain individual review in the queue. Reaching the plan exactly does not trigger the count warning, and chasers and deleted entries do not count toward it. Existing measured-alcohol and planned-end confirmations remain in effect.
 
+## Timed switch
+
+After an hour, a current, unlinked Quick Log session with entries offers a planned night. **Keep Quick Log** skips the offer for that session. Signed-in users can start setup directly. Guests sign in and resume with the original session selected. The final review explains what the group sees before importing the original counts, shot labels and recording times. [Live memories](live-memories.md) are available in the planned night.
+
 ## Screens to verify on web and mobile
 
 1. **Home / Tonight:** Quick Log is prominent before any session exists. Start Tonight offers Quick Log and Plan a Night.

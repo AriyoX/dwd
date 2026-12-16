@@ -11,16 +11,16 @@ test('session options dismiss accessibly and guest Back opens the homepage with 
   await options.click();
   await page.keyboard.press('Escape');
   await expect(options).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Log a shot' })).not.toBeVisible();
+  await expect(options.locator('..')).not.toHaveAttribute('open');
   await options.click();
   await page.getByRole('heading', { name: 'Quick Log', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Log a shot' })).not.toBeVisible();
+  await expect(options.locator('..')).not.toHaveAttribute('open');
   // Eligibility disappears after acceptance; click and verify the logging state.
   await page.getByRole('checkbox', { name: /18 or older/ }).click();
   await expect(page.getByRole('button', { name: 'Log one drink' })).toBeEnabled();
-  await options.click();
   await page.getByRole('button', { name: 'Log a shot' }).click();
-  await expect(page.getByRole('button', { name: 'Log a shot' })).not.toBeVisible();
+  await expect(page.getByText('Includes 1 shot')).toBeVisible();
+  await expect(options.locator('..')).not.toHaveAttribute('open');
   await expect(page.getByText('1 drink · 0 chasers', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL(/localhost:3100\/$/);
@@ -39,7 +39,15 @@ test('public logging restores rapid taps, corrections and history with the backe
   await page.getByRole('checkbox', { name: /18 or older/ }).click();
   const drink = page.getByRole('button', { name: 'Log one drink' });
   const chaser = page.getByRole('button', { name: 'Log one non-alcoholic chaser' });
+  await expect(drink).toHaveCSS('border-radius', '50%');
+  // Bring the control into view before measuring so browser auto-scroll isn't a layout shift.
+  await drink.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const size = await drink.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(220);
+  expect(size?.width).toEqual(size?.height);
   await drink.click({ clickCount: 3, delay: 30 });
+  // The first timestamp and session actions should not move the logging target.
+  await expect.poll(() => drink.boundingBox()).toEqual(size);
   await chaser.click({ clickCount: 2, delay: 30 });
   await expect(page.getByText('3 drinks · 2 chasers', { exact: true })).toBeVisible();
   await page.screenshot({ path: `.tmp/quick-log-${test.info().project.name}.png`, fullPage: true });

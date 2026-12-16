@@ -12,6 +12,8 @@ import {
 import {
   activeInstallDismissal,
   detectPlatform,
+  INSTALL_DISMISSAL_COOLDOWN_MS,
+  installSteps,
   isInstalledPwa,
   notificationPermissionState,
   resolveInstallationState,
@@ -56,9 +58,10 @@ export function PwaRuntimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const standalone = window.matchMedia('(display-mode: standalone)');
+    let addedHere = false;
     const detectInstalled = () => {
       const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-      setInstalled(isInstalledPwa(standalone.matches, iosStandalone));
+      setInstalled(addedHere || isInstalledPwa(standalone.matches, iosStandalone));
     };
     const ua = navigator.userAgent;
     queueMicrotask(() => {
@@ -84,8 +87,13 @@ export function PwaRuntimeProvider({ children }: { children: ReactNode }) {
       setPrompt(event as InstallPromptEvent);
     };
     const appInstalled = () => {
+      addedHere = true;
       setPrompt(null);
       detectInstalled();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === DISMISSAL_KEY)
+        setDismissedAt(activeInstallDismissal(Number(event.newValue), Date.now()));
     };
     const refreshRuntime = () => {
       if (document.visibilityState === 'hidden') return;
@@ -98,6 +106,7 @@ export function PwaRuntimeProvider({ children }: { children: ReactNode }) {
       );
     };
     window.addEventListener('beforeinstallprompt', capture);
+    window.addEventListener('storage', onStorage);
     window.addEventListener('appinstalled', appInstalled);
     window.addEventListener('focus', refreshRuntime);
     document.addEventListener('visibilitychange', refreshRuntime);
@@ -112,6 +121,7 @@ export function PwaRuntimeProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       window.removeEventListener('beforeinstallprompt', capture);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('appinstalled', appInstalled);
       window.removeEventListener('focus', refreshRuntime);
       document.removeEventListener('visibilitychange', refreshRuntime);
@@ -131,35 +141,24 @@ export function PwaRuntimeProvider({ children }: { children: ReactNode }) {
     platform,
   );
   const installDismissed = dismissedAt !== null;
-  const manualInstructions = useMemo(
-    () =>
-      platform === 'ios'
-        ? [
-            'Tap the Share button.',
-            'Choose Add to Home Screen.',
-            'Open dwd from your Home Screen.',
-            'Return to notification settings.',
-          ]
-        : platform === 'android'
-          ? [
-              'Open your browser menu.',
-              'Choose Install app or Add to Home screen.',
-              'Open dwd from the new icon.',
-            ]
-          : [
-              'Use the install icon in the address bar or your browser menu.',
-              'Open dwd from the installed app icon.',
-            ],
-    [platform],
-  );
+  const manualInstructions = useMemo(() => installSteps(platform), [platform]);
+
+  useEffect(() => {
+    if (!dismissedAt) return;
+    const timer = window.setTimeout(
+      () => setDismissedAt(null),
+      Math.max(0, dismissedAt + INSTALL_DISMISSAL_COOLDOWN_MS - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [dismissedAt]);
 
   const install = useCallback(async () => {
     if (installed) return 'accepted' as const;
     if (!prompt) return installation === 'manual' ? ('manual' as const) : ('unavailable' as const);
+    setPrompt(null);
     try {
       await prompt.prompt();
       const choice = await prompt.userChoice;
-      setPrompt(null);
       return choice.outcome;
     } catch {
       return 'unavailable' as const;

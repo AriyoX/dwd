@@ -144,6 +144,15 @@ export function NightActivity({
                       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
                         {entry.label}
                       </Text>
+                      {entry.actorUserId &&
+                      member?.userId &&
+                      entry.actorUserId !== member.userId ? (
+                        <Text style={typography.body}>
+                          Logged by{' '}
+                          {snapshot?.members.find((person) => person.userId === entry.actorUserId)
+                            ?.displayName ?? 'a member'}
+                        </Text>
+                      ) : null}
                       {entry.detail ? <Text style={typography.body}>{entry.detail}</Text> : null}
                       <Text style={typography.body}>
                         {new Date(entry.consumedAt).toLocaleTimeString([], {

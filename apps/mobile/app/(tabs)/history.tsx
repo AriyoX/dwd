@@ -141,82 +141,92 @@ function HistoryCard({ night, index }: { night: FinishedNight; index: number }) 
   const date = new Date(night.startsAt);
   const timeZone = night.timezone || 'UTC';
   return (
-    <Action
-      label={`View recap for ${night.title}`}
-      onPress={() => router.push(`/night/${night.id}/summary`)}
-      style={[
-        styles.historyCard,
-        {
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 22,
-        },
-      ]}
-    >
-      <View
-        accessible
-        accessibilityLabel={date.toLocaleDateString('en', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone,
-        })}
+    <View>
+      <Action
+        label={`View recap for ${night.title}`}
+        onPress={() => router.push(`/night/${night.id}/summary`)}
         style={[
-          styles.date,
-          index % 3 === 1 && styles.waterDate,
-          index % 3 === 2 && styles.neutralDate,
+          styles.historyCard,
+          {
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 22,
+          },
         ]}
       >
-        <Text
+        <View
+          accessible
+          accessibilityLabel={date.toLocaleDateString('en', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone,
+          })}
           style={[
-            styles.month,
-            index % 3 === 1 && styles.waterText,
-            index % 3 === 2 && styles.neutralText,
+            styles.date,
+            index % 3 === 1 && styles.waterDate,
+            index % 3 === 2 && styles.neutralDate,
           ]}
         >
-          {date.toLocaleDateString('en', { month: 'short', timeZone })}
-        </Text>
-        <Text
-          style={[
-            styles.day,
-            index % 3 === 1 && styles.waterText,
-            index % 3 === 2 && styles.neutralText,
-          ]}
-        >
-          {date.toLocaleDateString('en', { day: '2-digit', timeZone })}
-        </Text>
-      </View>
-      <View style={styles.cardContent}>
-        <Text style={styles.meta}>
-          {night.role === 'host' ? 'You hosted' : 'With friends'} ·{' '}
-          {date.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone })}
-        </Text>
-        <Text style={styles.nightTitle}>{night.title}</Text>
-        {(night.quickDrinkCount ?? 0) +
-          (night.quickShotCount ?? 0) +
-          (night.quickChaserCount ?? 0) >
-        0 ? (
-          <Text style={styles.meta}>
-            Quick Log ·{' '}
-            {quickTotalsLabel(
-              (night.quickDrinkCount ?? 0) + (night.quickShotCount ?? 0),
-              night.quickChaserCount ?? 0,
-            )}
+          <Text
+            style={[
+              styles.month,
+              index % 3 === 1 && styles.waterText,
+              index % 3 === 2 && styles.neutralText,
+            ]}
+          >
+            {date.toLocaleDateString('en', { month: 'short', timeZone })}
           </Text>
-        ) : null}
-        <View style={styles.counts}>
-          <View style={styles.count}>
-            <Ionicons name="wine-outline" color={colors.muted} size={15} accessible={false} />
-            <Text style={styles.meta}>{formatCount(night.alcoholCount, 'drink')}</Text>
-          </View>
-          <View style={styles.count}>
-            <Ionicons name="water-outline" color={colors.water} size={15} accessible={false} />
-            <Text style={styles.meta}>{formatCount(night.waterCount, 'chaser')}</Text>
+          <Text
+            style={[
+              styles.day,
+              index % 3 === 1 && styles.waterText,
+              index % 3 === 2 && styles.neutralText,
+            ]}
+          >
+            {date.toLocaleDateString('en', { day: '2-digit', timeZone })}
+          </Text>
+        </View>
+        <View style={styles.cardContent}>
+          <Text style={styles.meta}>
+            {night.role === 'host' ? 'You hosted' : 'With friends'} ·{' '}
+            {date.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone })}
+          </Text>
+          <Text style={styles.nightTitle}>{night.title}</Text>
+          {(night.quickDrinkCount ?? 0) +
+            (night.quickShotCount ?? 0) +
+            (night.quickChaserCount ?? 0) >
+          0 ? (
+            <Text style={styles.meta}>
+              Quick Log ·{' '}
+              {quickTotalsLabel(
+                (night.quickDrinkCount ?? 0) + (night.quickShotCount ?? 0),
+                night.quickChaserCount ?? 0,
+              )}
+            </Text>
+          ) : null}
+          <View style={styles.counts}>
+            <View style={styles.count}>
+              <Ionicons name="wine-outline" color={colors.muted} size={15} accessible={false} />
+              <Text style={styles.meta}>{formatCount(night.alcoholCount, 'drink')}</Text>
+            </View>
+            <View style={styles.count}>
+              <Ionicons name="water-outline" color={colors.water} size={15} accessible={false} />
+              <Text style={styles.meta}>{formatCount(night.waterCount, 'chaser')}</Text>
+            </View>
           </View>
         </View>
-      </View>
-    </Action>
+      </Action>
+      <Action
+        label={`Memories from ${night.title}`}
+        onPress={() => router.push(`/night/${night.id}/photos`)}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+      >
+        <Ionicons name="images-outline" color={colors.primary} size={18} />
+        <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>Memories</Text>
+      </Action>
+    </View>
   );
 }
 

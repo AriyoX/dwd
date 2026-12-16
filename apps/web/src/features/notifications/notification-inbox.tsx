@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Bell, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { NotificationEvent } from '@dwd/core';
+import { notificationCopy, type NotificationEvent } from '@dwd/core';
 import { Button } from '@/components/ui/button';
 import { BrowserNotificationService } from '@/adapters/notifications.browser';
 import { acknowledgeNotificationAction } from './actions';
@@ -79,8 +79,7 @@ export function NotificationInbox({
                 await showForegroundNotification(
                   event,
                   {
-                    title: chaserCopy(event.title),
-                    body: chaserCopy(event.body),
+                    ...notificationCopy(event),
                     tag: event.id,
                   },
                   service,
@@ -181,7 +180,7 @@ export function NotificationInbox({
     <section className="stack notification-inbox" aria-label="Notifications">
       {nightId === undefined ? (
         <div className="row-between">
-          <h2>Recent notifications</h2>
+          <h2>Inbox</h2>
           <span className="pill" role="status">
             {unreadCount} unread
           </span>
@@ -204,7 +203,7 @@ export function NotificationInbox({
         </button>
       )}
       {nightId !== undefined && !open && visible[0] ? (
-        <p className="notification-preview muted small">{chaserCopy(visible[0].title)}</p>
+        <p className="notification-preview muted small">{notificationCopy(visible[0]).title}</p>
       ) : null}
       {error ? (
         <p className="error-box" role="status">
@@ -219,46 +218,57 @@ export function NotificationInbox({
           (visible.length === 0 ? (
             <p className="muted small">No notifications yet.</p>
           ) : (
-            displayed.map((event) => (
-              <article
-                className="notification-item"
-                data-read={event.acknowledgedAt !== null}
-                key={event.id}
-              >
-                <strong>{chaserCopy(event.title)}</strong>
-                {event.body.replace(/[.!?]+$/, '') !== event.title.replace(/[.!?]+$/, '') ? (
-                  <p>{chaserCopy(event.body)}</p>
-                ) : null}
-                <time className="muted small" dateTime={event.createdAt} title={timeZone}>
-                  {new Intl.DateTimeFormat('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    timeZone,
-                  }).format(new Date(event.createdAt))}
-                </time>
-                <div className="notification-actions">
-                  {nightId === undefined ? (
-                    <Link className="text-link" href={event.deepLink}>
-                      Open night
-                    </Link>
-                  ) : null}
-                  {event.acknowledgedAt === null ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={marking.includes(event.id)}
-                      onClick={() => void acknowledge(event.id)}
-                    >
-                      {marking.includes(event.id) ? 'Saving…' : 'Mark read'}
-                    </Button>
-                  ) : (
-                    <span className="muted small">Read</span>
-                  )}
-                </div>
-              </article>
-            ))
+            displayed.map((event) => {
+              const { title, body } = notificationCopy(event);
+              return (
+                <article
+                  className="notification-item"
+                  data-read={event.acknowledgedAt !== null}
+                  key={event.id}
+                >
+                  <strong>{title}</strong>
+                  {body ? <p>{body}</p> : null}
+                  <time className="muted small" dateTime={event.createdAt} title={timeZone}>
+                    {new Intl.DateTimeFormat('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone,
+                    }).format(new Date(event.createdAt))}
+                  </time>
+                  <div className="notification-actions">
+                    {nightId === undefined ? (
+                      <Link
+                        className="text-link"
+                        href={event.deepLink}
+                        onClick={() => {
+                          if (!event.acknowledgedAt) void acknowledge(event.id);
+                        }}
+                      >
+                        {event.eventType === 'daily_checkin'
+                          ? 'Open Quick Log'
+                          : event.eventType === 'preplot'
+                            ? 'Plan a night'
+                            : 'Open night'}
+                      </Link>
+                    ) : null}
+                    {event.acknowledgedAt === null ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={marking.includes(event.id)}
+                        onClick={() => void acknowledge(event.id)}
+                      >
+                        {marking.includes(event.id) ? 'Saving…' : 'Mark read'}
+                      </Button>
+                    ) : (
+                      <span className="muted small">Read</span>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           ))}
         {nightId !== undefined && visible.length > 3 ? (
           <Button
@@ -273,8 +283,4 @@ export function NotificationInbox({
       </div>
     </section>
   );
-}
-
-function chaserCopy(value: string): string {
-  return value.replace(/\bwaters\b/gi, 'chasers').replace(/\bwater\b/gi, 'chaser');
 }

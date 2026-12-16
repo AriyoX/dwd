@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Camera, Clock3, CalendarDays, Users } from 'lucide-react';
 import { quickAccountBenefits } from '@dwd/core';
 import { Dialog } from '@/components/ui/dialog';
+import { InstallOptions } from '@/features/install/install-options';
 import { Button } from '@/components/ui/button';
 import styles from './quick-log.module.css';
 
@@ -80,7 +81,7 @@ export function AccountBenefits({
   );
 }
 
-export function GetApp() {
+export function GetApp({ guest }: { guest: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -88,11 +89,15 @@ export function GetApp() {
         Get the App
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="dwd on your phone">
-        <a className="button button-primary" href="dwd://quick-log">
-          Open the installed dwd app
-        </a>
-        <p>Or add this site to your home screen from your browser’s Share or menu options.</p>
-        <p className="muted small">Sign in here first to carry your logs to the app.</p>
+        {guest ? (
+          <p className="muted small">Sign in here first to carry your logs to the app.</p>
+        ) : null}
+        <InstallOptions />
+        {!guest ? (
+          <Link className="text-link" href="/account#notifications">
+            Notification settings
+          </Link>
+        ) : null}
       </Dialog>
     </>
   );

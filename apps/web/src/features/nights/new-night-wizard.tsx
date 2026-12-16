@@ -338,7 +338,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
         {step === 1 ? (
           <Card className="stack-lg wizard-card">
             <h1 ref={heading} tabIndex={-1}>
-              Make it your night.
+              Night details
             </h1>
             <div className="field">
               <label htmlFor="night-title">Night name</label>
@@ -423,7 +423,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
         {step === 2 ? (
           <Card className="stack-lg wizard-card">
             <h1 ref={heading} tabIndex={-1}>
-              Your plan for tonight.
+              Your plan
             </h1>
             {withPeople && (
               <label className="bottle-setup-choice">
@@ -432,12 +432,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   checked={shareBottleNext}
                   onChange={(event) => setShareBottleNext(event.target.checked)}
                 />
-                <span>
-                  <strong>Start with a shared bottle</strong>
-                  <span className="small muted">
-                    Choose your shots or drinks now, then start tracking.
-                  </span>
-                </span>
+                <strong>Start with a shared bottle</strong>
               </label>
             )}
             {withPeople && shareBottleNext && (
@@ -457,7 +452,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
           <div className="stack">
             <Card className="stack-lg wizard-card">
               <h1 ref={heading} tabIndex={-1}>
-                Ready for tonight?
+                Review night
               </h1>
               <dl className="review-list">
                 <div>
@@ -496,10 +491,11 @@ export function NewNightWizard({ userId }: { userId: string }) {
               {withPeople ? (
                 <>
                   <hr className="divider" />
-                  <h2>Bring your people</h2>
+                  <h2>Group</h2>
                   <p className="muted small">
-                    Share an invite once the night starts, or choose Track for someone to log their
-                    drinks. Ask them first.
+                    Invite friends when the night starts. They choose their drinks and you can log
+                    for them as host. Only add a guest here if they agree to you tracking them
+                    without an account.
                   </p>
                   {guests.map((guest, index) => (
                     <div className="plan-item stack" key={guest.clientId}>
@@ -578,7 +574,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                       ])
                     }
                   >
-                    <UserPlus aria-hidden="true" size={20} /> Track for someone
+                    <UserPlus aria-hidden="true" size={20} /> Add guest
                   </Button>
                 </>
               ) : null}
@@ -601,7 +597,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                 setStep((current) => current - 1);
               }}
             >
-              <ArrowLeft aria-hidden="true" size={18} /> Back
+              <ArrowLeft aria-hidden="true" size={18} /> {step === 3 ? 'Edit plan' : 'Back'}
             </Button>
           ) : null}
           <Button type="submit" full disabled={pending}>

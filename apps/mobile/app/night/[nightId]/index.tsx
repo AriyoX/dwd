@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invalidateAccountQuery } from '@/lib/account-query-state';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   calculatePlanTotal,
@@ -22,9 +23,9 @@ import { NavigationRow } from '@/components/navigation-row';
 import { NightPeople } from '@/components/night-people';
 import { NightCheckIns } from '@/components/night-check-ins';
 import { NightActivity } from '@/components/night-activity';
-import { Disclosure } from '@/components/disclosure';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import { QuickLogControls } from '@/components/quick-log-controls';
+import { MemoryPrompt } from '@/components/memory-prompt';
 import { QuickLogReturn } from '@/components/quick-log-return';
 import { LoadingPanel, Notice, Panel, RetryPanel, Screen } from '@/components/screen';
 import { useNight } from '@/hooks/use-night';
@@ -56,6 +57,12 @@ export default function NightScreen() {
     destination: string | undefined;
     memberId: string;
   } | null>(null);
+  const [section, setSection] = useState<'Tonight' | 'Group' | 'Manage'>('Tonight');
+  const scroll = useRef<ScrollView>(null);
+  function showSection(next: typeof section) {
+    setSection(next);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -105,6 +112,8 @@ export default function NightScreen() {
       targetMember: member,
       night: snapshot.night,
     });
+  const delegated = Boolean(snapshot && member && !nightAccess(snapshot, member.id).canEdit);
+  const waiting = records.some((r) => r.nightId === nightId && r.actorUserId === owner);
   const drinks = member?.drinkLogs.filter((log) => !log.deletedAt) ?? [];
   const water = member?.waterLogs.filter((log) => !log.deletedAt) ?? [];
   const pending = snapshot
@@ -202,7 +211,8 @@ export default function NightScreen() {
       !snapshot ||
       !(await confirmAction(
         'End this night?',
-        'Everyone will move to the night recap.',
+        'This ends the night for everyone and saves the recap.' +
+          (waiting ? ' Some entries still need saving. Keep this device online.' : ''),
         'End night',
         true,
       ))
@@ -244,13 +254,57 @@ export default function NightScreen() {
   return (
     <Screen
       insetTop={false}
+      scrollRef={scroll}
+      contentStyle={{ gap: 16 }}
       footer={
-        logging.issue || logging.notice ? (
-          <Notice
-            dismissible
-            message={logging.issue || logging.notice || ''}
-            error={Boolean(logging.issue)}
-          />
+        snapshot?.night.status === 'active' ? (
+          <>
+            {logging.issue || logging.notice ? (
+              <Notice
+                dismissible
+                message={logging.issue || logging.notice || ''}
+                error={Boolean(logging.issue)}
+              />
+            ) : null}
+            <View
+              style={{
+                flexDirection: 'row',
+                backgroundColor: colors.surface,
+                borderRadius: 20,
+                padding: 5,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              {(['Tonight', 'Group', 'Manage'] as const).map((item) => (
+                <Action
+                  key={item}
+                  label={item}
+                  selected={section === item}
+                  onPress={() => showSection(item)}
+                  containerStyle={{ flex: 1 }}
+                  style={{
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                    borderRadius: 15,
+                    backgroundColor: section === item ? colors.primarySoft : 'transparent',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: section === item ? colors.primary : colors.muted,
+                      fontSize: 15,
+                      fontWeight: '600',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {item}
+                  </Text>
+                </Action>
+              ))}
+            </View>
+          </>
         ) : undefined
       }
       refreshControl={
@@ -286,6 +340,15 @@ export default function NightScreen() {
                   : `Until ${new Date(snapshot.night.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: snapshot.night.timezone })}`}
               </Text>
             </View>
+            {snapshot.night.status === 'active' && (
+              <Action
+                label="Memories"
+                onPress={() => router.push(`/night/${nightId}/photos`)}
+                style={{ minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="images-outline" color={colors.primary} size={24} />
+              </Action>
+            )}
             <Action
               label="Get help"
               onPress={() => router.push(`/night/${nightId}/help`)}
@@ -305,11 +368,27 @@ export default function NightScreen() {
           ) : online === false && snapshot.night.status === 'active' ? (
             <Notice message="You're offline. We'll save your entries for later." />
           ) : null}
-          {snapshot.night.status === 'active' && member ? (
+          {message ? <Notice dismissible message={message} /> : null}
+          {snapshot.night.status === 'active' &&
+          section === 'Tonight' &&
+          selected &&
+          selected !== member?.id ? (
+            <Panel>
+              <Notice message="You can no longer log for this person." />
+              <PrimaryButton
+                label="Return to my log"
+                onPress={() =>
+                  setSelection({ destination: memberId, memberId: snapshot.currentMemberId })
+                }
+              />
+            </Panel>
+          ) : snapshot.night.status === 'active' && section === 'Tonight' && member ? (
             <>
               {manageable.length > 1 ? (
                 <View style={{ gap: 8 }}>
-                  <Text style={typography.body}>Logging for</Text>
+                  <Text style={typography.body}>
+                    Logging for {member.id === actor?.id ? 'you' : member.displayName}
+                  </Text>
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -330,6 +409,17 @@ export default function NightScreen() {
                     ))}
                   </ScrollView>
                 </View>
+              ) : null}
+              {online !== false &&
+              !cached &&
+              actor?.leftAt === null &&
+              member.id === actor.id &&
+              now < Date.parse(snapshot.night.endsAt) ? (
+                <MemoryPrompt
+                  key={`${snapshot.currentUserId}:${nightId}`}
+                  owner={snapshot.currentUserId}
+                  nightId={nightId}
+                />
               ) : null}
               <Panel style={{ padding: 16, gap: 12 }}>
                 <Text
@@ -353,27 +443,46 @@ export default function NightScreen() {
                   {hasUnknownAmounts(member.quickLogs)
                     ? 'Some drink sizes are unknown. Plan progress cannot be shown.'
                     : member.planSetupCompletedAt === null
-                      ? 'Choose a plan to start'
+                      ? delegated
+                        ? `${member.displayName} needs to choose a drink before you can log it for them.`
+                        : 'Choose a plan to start'
                       : planned === 0
                         ? 'Chaser-only plan'
                         : planStatus === 'within_plan'
-                          ? 'Within your plan'
+                          ? 'Within plan'
                           : planStatus === 'reached'
                             ? 'Plan reached'
-                            : 'Beyond your plan'}
+                            : 'Over plan'}
                 </Text>
                 {allowed ? (
                   <QuickLogControls
                     mainDrink={quick}
+                    onEditPlan={
+                      !delegated
+                        ? () =>
+                            router.push({
+                              pathname: `/night/${nightId}/plan`,
+                              params: { memberId: member.id },
+                            })
+                        : undefined
+                    }
+                    hideChaser={delegated && !quick}
+                    {...(delegated
+                      ? {
+                          accessibleLabel: `${quick ? 'Log ' + quick.label : 'Log chaser'} for ${member.displayName}`,
+                        }
+                      : {})}
                     label={
-                      mainBottle &&
-                      (mainBottle.closedAt || mainBottle.remainingMl < (quick?.volumeMl ?? 0))
-                        ? 'Choose a drink'
-                        : quick
-                          ? `Log ${quick.label}`
-                          : member.planSetupCompletedAt === null
-                            ? 'Set your plan'
-                            : 'Choose a drink'
+                      delegated && !quick
+                        ? 'Log chaser'
+                        : mainBottle &&
+                            (mainBottle.closedAt || mainBottle.remainingMl < (quick?.volumeMl ?? 0))
+                          ? 'Choose a drink'
+                          : quick
+                            ? `Log ${quick.label}`
+                            : member.planSetupCompletedAt === null
+                              ? 'Set your plan'
+                              : 'Choose a drink'
                     }
                     {...(quick
                       ? {
@@ -384,12 +493,16 @@ export default function NightScreen() {
                     disabled={busy}
                     canUndo={Boolean(pending.length || latest)}
                     onLog={() => {
+                      if (delegated && !quick) {
+                        void logging.log(member.id, 'water');
+                        return;
+                      }
                       if (
                         mainBottle &&
                         (mainBottle.closedAt || mainBottle.remainingMl < (quick?.volumeMl ?? 0))
                       ) {
                         router.push({
-                          pathname: `/night/${nightId}/bottles`,
+                          pathname: `/night/${nightId}/${delegated ? 'log' : 'bottles'}`,
                           params: { memberId: member.id },
                         });
                       } else if (quick) {
@@ -403,11 +516,14 @@ export default function NightScreen() {
                     }}
                     onChaser={() => void logging.log(member.id, 'water')}
                     onUndo={() => void undo()}
-                    onChoose={() =>
-                      router.push({
-                        pathname: `/night/${nightId}/${member.planSetupCompletedAt === null ? 'plan' : 'log'}`,
-                        params: { memberId: member.id },
-                      })
+                    onChoose={
+                      delegated && member.planItems.length < 2
+                        ? undefined
+                        : () =>
+                            router.push({
+                              pathname: `/night/${nightId}/${member.planSetupCompletedAt === null ? 'plan' : 'log'}`,
+                              params: { memberId: member.id },
+                            })
                     }
                   />
                 ) : null}
@@ -420,7 +536,7 @@ export default function NightScreen() {
                 ) : null}
                 <QuickNightActivity member={member} refresh={refresh} />
               </Panel>
-              {allowed ? (
+              {allowed && !delegated ? (
                 <View style={{ gap: 12 }}>
                   <PrimaryButton
                     label="Shared bottles"
@@ -464,8 +580,10 @@ export default function NightScreen() {
               ) : null}
             </>
           ) : null}
-          <QuickLogReturn nightId={nightId} memberId={snapshot.currentMemberId} />
-          {activity}
+          {section === 'Tonight' && snapshot.night.status === 'active' && !delegated && (
+            <QuickLogReturn now={now} nightId={nightId} memberId={snapshot.currentMemberId} />
+          )}
+          {(section === 'Tonight' || nightStatus === 'ended') && activity}
           {snapshot.night.status === 'ended' ? (
             <PrimaryButton
               label="View recap"
@@ -483,17 +601,24 @@ export default function NightScreen() {
                 .map((alert) => (
                   <Notice key={alert.id} dismissible message={alert.message} />
                 ))}
-              {member ? (
-                <Disclosure key={`options:${member.id}`} title="Night options">
-                  {nightAccess(snapshot, member.id).canEdit ? (
+              {member && section === 'Manage' ? (
+                <Panel style={{ gap: 4 }}>
+                  {nightAccess(snapshot, delegated ? snapshot.currentMemberId : member.id)
+                    .canEdit ? (
                     <NavigationRow
-                      label="Edit plan"
+                      label={
+                        delegated
+                          ? 'Adjust my plan'
+                          : member.id === actor?.id
+                            ? 'Edit plan'
+                            : `Edit ${member.displayName}’s plan`
+                      }
                       icon="create-outline"
                       disabled={busy || logging.busy}
                       onPress={() =>
                         router.push({
                           pathname: `/night/${nightId}/plan`,
-                          params: { memberId: member.id },
+                          params: { memberId: delegated ? snapshot.currentMemberId : member.id },
                         })
                       }
                     />
@@ -504,9 +629,13 @@ export default function NightScreen() {
                       {mainBottle.label} · {quick.plannedQuantity} planned
                     </Text>
                   ) : null}
-                  {allowed ? (
+                  {allowed && !delegated ? (
                     <NavigationRow
-                      label="Add missed entries"
+                      label={
+                        member.id === actor?.id
+                          ? 'Add missed entries'
+                          : `Add missed entries for ${member.displayName}`
+                      }
                       icon="time-outline"
                       disabled={busy || logging.busy}
                       onPress={() =>
@@ -529,78 +658,88 @@ export default function NightScreen() {
                       onPress={() => router.push(`/night/${nightId}/planned-end`)}
                     />
                   ) : null}
-                </Disclosure>
+                </Panel>
               ) : null}
             </>
           )}
-          {host ? (
-            <PrimaryButton
-              label="Share invite"
-              icon="share-outline"
-              variant="secondary"
-              busy={busy}
-              disabled={logging.busy}
-              onPress={() => router.push(`/night/${nightId}/invite`)}
-            />
-          ) : null}
-          <NightPeople
-            key={`${snapshot.currentUserId}:${nightId}`}
-            snapshot={snapshot}
-            busy={busy || logging.busy}
-            refresh={refresh}
-          />
-          {message ? <Notice dismissible message={message} /> : null}
-          {host ? (
-            <Panel>
-              <Disclosure title="Host options">
+          {section === 'Group' && nightStatus === 'active' && (
+            <>
+              {host ? (
                 <PrimaryButton
-                  label="Extend by 30 minutes"
-                  icon="time-outline"
+                  label="Share invite"
+                  icon="share-outline"
                   variant="secondary"
                   busy={busy}
                   disabled={logging.busy}
-                  onPress={() => {
-                    if (client)
-                      void mutate(() => extendNight(client, nightId, 30), 'End time extended.');
-                  }}
+                  onPress={() => router.push(`/night/${nightId}/invite`)}
                 />
+              ) : null}
+              <NightPeople
+                key={`${snapshot.currentUserId}:${nightId}`}
+                snapshot={snapshot}
+                busy={busy || logging.busy}
+                refresh={refresh}
+                onSelectLogger={(id) => {
+                  setSelection({ destination: memberId, memberId: id });
+                  showSection('Tonight');
+                }}
+              />
+            </>
+          )}
+          {section === 'Manage' && nightStatus === 'active' && (
+            <>
+              {host ? (
+                <Panel>
+                  <PrimaryButton
+                    label="Extend by 30 minutes"
+                    icon="time-outline"
+                    variant="secondary"
+                    busy={busy}
+                    disabled={logging.busy}
+                    onPress={() => {
+                      if (client)
+                        void mutate(() => extendNight(client, nightId, 30), 'End time extended.');
+                    }}
+                  />
+                  <PrimaryButton
+                    label="End night"
+                    variant="danger"
+                    disabled={busy || logging.busy}
+                    onPress={() => void finish()}
+                  />
+                </Panel>
+              ) : actor && canUserLeaveNight(snapshot.currentUserId, snapshot.night, actor) ? (
                 <PrimaryButton
-                  label="End night"
-                  variant="danger"
+                  label="Leave night"
+                  variant="secondary"
                   disabled={busy || logging.busy}
-                  onPress={() => void finish()}
-                />
-              </Disclosure>
-            </Panel>
-          ) : actor && canUserLeaveNight(snapshot.currentUserId, snapshot.night, actor) ? (
-            <PrimaryButton
-              label="Leave night"
-              variant="secondary"
-              disabled={busy || logging.busy}
-              onPress={() =>
-                void (async () => {
-                  if (
-                    client &&
-                    (await confirmAction(
-                      'Leave this night?',
-                      'You can rejoin with an active invite.',
-                      'Leave night',
-                    ))
-                  ) {
-                    await mutate(async () => {
-                      await leaveNight(client, nightId);
-                      router.replace('/');
-                    }, '');
+                  onPress={() =>
+                    void (async () => {
+                      if (
+                        client &&
+                        (await confirmAction(
+                          'Leave this night?',
+                          'Saved entries stay in the group and logging permissions expire. Rejoin with an active invite.' +
+                            (waiting ? ' Unsaved entries may be lost if you leave.' : ''),
+                          'Leave night',
+                        ))
+                      ) {
+                        await mutate(async () => {
+                          await leaveNight(client, nightId);
+                          router.replace('/');
+                        }, '');
+                      }
+                    })()
                   }
-                })()
-              }
-            />
-          ) : null}
-          <PrimaryButton
-            label="Report content or block someone"
-            variant="quiet"
-            onPress={() => router.push(`/night/${nightId}/report`)}
-          />
+                />
+              ) : null}
+              <PrimaryButton
+                label="Report content or block someone"
+                variant="quiet"
+                onPress={() => router.push(`/night/${nightId}/report`)}
+              />
+            </>
+          )}
           <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 19 }}>
             DWD cannot determine sobriety or driving safety.
           </Text>

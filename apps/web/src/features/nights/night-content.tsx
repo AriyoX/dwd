@@ -25,18 +25,19 @@ import { BottleProgress } from '@/features/bottles/bottle-shelf';
 import { BottleMainHint } from '@/features/bottles/bottle-main-hint';
 import { QuickNightActivity } from '@/features/quick-log/night-activity';
 import { QuickLogControls } from '@/features/quick-log/log-controls';
-import logStyles from '@/features/quick-log/quick-log.module.css';
 import styles from './night-logger.module.css';
 export { DrinkChooser } from './drink-chooser';
 
 export function ParticipantSwitcher({
   members,
   selectedId,
+  selfId,
   onSelect,
   onAdd,
 }: {
   members: readonly MemberSnapshot[];
   selectedId: string;
+  selfId: string;
   onSelect: (memberId: string) => void;
   onAdd?: (() => void) | undefined;
 }) {
@@ -44,14 +45,6 @@ export function ParticipantSwitcher({
 
   return (
     <section className="participant-switcher" aria-label="Choose who you are logging for">
-      <div className="row-between">
-        <strong className="small">Logging for</strong>
-        {onAdd ? (
-          <Button type="button" variant="ghost" onClick={onAdd}>
-            <Plus aria-hidden="true" size={18} /> Add person
-          </Button>
-        ) : null}
-      </div>
       <div className="participant-switcher-track" role="group">
         {members.map((member) => {
           const selected = member.id === selectedId;
@@ -68,11 +61,24 @@ export function ParticipantSwitcher({
               </span>
               <span>
                 <strong>{member.displayName}</strong>
-                <small>{member.memberType === 'guest' ? 'You log for them' : 'You'}</small>
+                <small>
+                  {member.id === selfId
+                    ? 'You'
+                    : member.memberType === 'guest'
+                      ? 'You log for them'
+                      : member.role === 'host'
+                        ? 'Host'
+                        : 'Member'}
+                </small>
               </span>
             </button>
           );
         })}
+        {onAdd && (
+          <Button type="button" variant="ghost" className={styles['addPerson']} onClick={onAdd}>
+            <Plus aria-hidden="true" size={18} /> Add person
+          </Button>
+        )}
       </div>
     </section>
   );
@@ -94,6 +100,9 @@ export function TonightView({
   onDismissAlert,
   onRefresh,
   managed = false,
+  delegated = false,
+  people,
+  canUndo = true,
 }: {
   bottle?: SharedBottle | undefined;
   night?: Night;
@@ -102,6 +111,9 @@ export function TonightView({
   onDismissAlert?: (id: string) => void;
   onRefresh?: () => Promise<void>;
   managed?: boolean | undefined;
+  delegated?: boolean;
+  people?: readonly MemberSnapshot[];
+  canUndo?: boolean;
   member: MemberSnapshot;
   alerts: NightSnapshot['alerts'];
   busy: boolean;
@@ -111,6 +123,15 @@ export function TonightView({
   onUndo: () => void;
   pendingLogs: readonly PendingDrinkLog[];
 }) {
+  const assisted =
+    member.userId && !delegated
+      ? [
+          ...member.drinkLogs.map((log) => ({ ...log, label: log.labelSnapshot })),
+          ...member.waterLogs.map((log) => ({ ...log, label: 'Chaser' })),
+        ]
+          .filter((log) => !log.deletedAt && log.actorUserId !== member.userId)
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      : [];
   const drinks = withPendingDrinks(member, pendingLogs);
   const totals = calculateMemberTotals(drinks, member.waterLogs);
   const pendingAlcohol = drinks.length - member.drinkLogs.length;
@@ -143,11 +164,8 @@ export function TonightView({
               {initials(member.displayName)}
             </span>
             <div>
-              <p className="muted small">Logging for</p>
+              {delegated || managed ? <p className="muted small">Logging for</p> : null}
               <h2>{member.displayName}</h2>
-              {managed || member.memberType === 'guest' ? (
-                <p className="muted small">{managed ? 'You log for them' : 'Guest'}</p>
-              ) : null}
             </div>
           </div>
           <span
@@ -166,15 +184,13 @@ export function TonightView({
                       : 'Within plan'}
           </span>
         </div>
-        <div className={logStyles['totals']}>
-          <div className={logStyles['summary']}>
+        <div className={styles['totals']}>
+          <div className={styles['summary']}>
             <span data-testid="drink-count">{drinkCount}</span>{' '}
             {drinkCount === 1 ? 'drink' : 'drinks'} · {chaserCount}{' '}
             {chaserCount === 1 ? 'chaser' : 'chasers'}
           </div>
-          {totals.alcoholCount > 0 && (
-            <p className="muted small">{formatCategories(totals.categoryCounts)}</p>
-          )}
+
           {totals.ethanolGrams > 0 && (
             <p className="muted small">
               {totals.standardDrinkEquivalent} standard drinks · 10 g alcohol each
@@ -196,38 +212,78 @@ export function TonightView({
             />
           </>
         )}
+        {delegated && !quick && member.planSetupCompletedAt === null && (
+          <p className="muted small">
+            {member.displayName} needs to choose a drink before you can log it for them.
+          </p>
+        )}
         <QuickLogControls
           disabled={busy}
+          canUndo={canUndo}
           mainDrink={quick}
           onEditMain={onEditPlan}
           label={
             quick === undefined
-              ? 'Plan drinks'
+              ? delegated
+                ? 'Log chaser'
+                : 'Plan drinks'
               : bottle
                 ? `Log ${bottleDrinkWord(bottle.category)}`
                 : `Log ${quick.label}`
           }
-          onLog={onQuick}
+          onLog={delegated && !quick ? onWater : onQuick}
+          hideChaser={delegated && !quick}
+          accessibleLabel={
+            delegated
+              ? `${quick ? 'Log ' + quick.label : 'Log chaser'} for ${member.displayName}`
+              : undefined
+          }
           onChaser={onWater}
           onUndo={onUndo}
-          onChoose={onChoose}
+          onChoose={delegated && member.planItems.length < 2 ? undefined : onChoose}
         />
+        {totals.alcoholCount > 0 && (
+          <p className={`muted small ${styles['breakdown']}`}>
+            {formatCategories(totals.categoryCounts)}
+          </p>
+        )}
+        {assisted.length > 0 && (
+          <details className="participant-details small">
+            <summary>Logged for you · {assisted.length}</summary>
+            <ul className="compact-list">
+              {assisted.map((log) => (
+                <li key={log.id}>
+                  {log.label} ·{' '}
+                  {people?.find((person) => person.userId === log.actorUserId)?.displayName ??
+                    'Former member'}{' '}
+                  ·{' '}
+                  {new Date(log.consumedAt).toLocaleTimeString([], {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <QuickNightActivity
           member={member}
-          {...(member.userId ? { accountId: member.userId } : {})}
+          {...(!delegated && member.userId ? { accountId: member.userId } : {})}
           {...(onRefresh ? { refresh: onRefresh } : {})}
         />
         <div className="plan-summary" data-tour="plan">
           <span>
-            Your plan · {chaserCount} {chaserCount === 1 ? 'chaser' : 'chasers'}
+            {delegated || managed ? `${member.displayName}’s plan` : 'Your plan'} · {chaserCount}{' '}
+            {chaserCount === 1 ? 'chaser' : 'chasers'}
           </span>
           <strong>
             {member.planItems
-              .map((item) => `${item.plannedQuantity} ${item.label.toLowerCase()}`)
-              .join(' · ') || 'Chaser only'}
+              .map((item) => `${item.plannedQuantity} × ${item.label}`)
+              .join(' · ') ||
+              (member.planSetupCompletedAt === null ? 'No plan yet' : 'Chaser only')}
           </strong>
         </div>
-        {pacing && (
+        {pacing && !delegated && (
           <p className="info-box small" data-testid="plan-pacing">
             {pacing.status === 'finished'
               ? 'Done for tonight? Switch to a chaser.'
@@ -248,6 +304,8 @@ export function TonightView({
 export function ParticipantCard({
   member,
   isSelf = false,
+  onSelectLogger,
+  onPermission,
   alerts,
   managed,
   busy,
@@ -267,6 +325,8 @@ export function ParticipantCard({
 }: {
   member: MemberSnapshot;
   isSelf?: boolean;
+  onSelectLogger?: (() => void) | undefined;
+  onPermission?: (() => void) | undefined;
   alerts: NightSnapshot['alerts'];
   managed: boolean;
   busy: boolean;
@@ -321,17 +381,22 @@ export function ParticipantCard({
           <p className="muted small">
             {member.leftAt !== null
               ? 'Left the night'
-              : managed
-                ? 'You log for them'
-                : isSelf
-                  ? 'Your night'
-                  : member.memberType === 'guest'
-                    ? 'Host logs for them'
-                    : member.userId === null
-                      ? 'Former member'
-                      : 'Logs their own drinks'}
+              : member.memberType === 'guest'
+                ? managed
+                  ? 'You log for them'
+                  : 'Host logs for them'
+                : member.canLogForMe
+                  ? 'Can log for you'
+                  : member.planSetupCompletedAt === null
+                    ? 'No plan yet'
+                    : member.planItems.length === 0
+                      ? 'Chaser only'
+                      : lastActivity
+                        ? `Last logged ${relativeTime(lastActivity.consumedAt)}`
+                        : 'Nothing logged yet'}
           </p>
         </div>
+        {member.role === 'host' && <span className="pill">Host</span>}
         {alerts.length > 0 ? <span className="pill pill-warning">Check in</span> : null}
       </div>
       <dl className="participant-stats">
@@ -355,20 +420,19 @@ export function ParticipantCard({
         {...(isSelf && member.userId ? { accountId: member.userId } : {})}
         {...(onRefresh ? { refresh: onRefresh } : {})}
       />
-      <div className="participant-activity muted small">
-        <span>
-          {member.planSetupCompletedAt === null
-            ? 'No plan yet'
-            : member.planItems.length === 0
-              ? 'Chaser only'
-              : lastActivity
-                ? `Last logged ${relativeTime(lastActivity.consumedAt)}`
-                : 'Nothing logged yet'}
-        </span>
-        {pendingAlcohol + pendingWater > 0 ? (
-          <span role="status">{pendingAlcohol + pendingWater} waiting to save</span>
-        ) : null}
-      </div>
+      {(pendingAlcohol + pendingWater > 0 ||
+        (lastActivity &&
+          (member.memberType === 'guest' ||
+            member.canLogForMe ||
+            !member.planItems.length ||
+            member.leftAt))) && (
+        <div className="participant-activity muted small">
+          {lastActivity && <span>Last logged {relativeTime(lastActivity.consumedAt)}</span>}
+          {pendingAlcohol + pendingWater > 0 && (
+            <span role="status">{pendingAlcohol + pendingWater} waiting to save</span>
+          )}
+        </div>
+      )}
       {alerts.map((alert) => (
         <TimedNotice
           key={alert.id}
@@ -393,22 +457,35 @@ export function ParticipantCard({
           </ul>
         </details>
       ) : null}
-      {canCheckIn && onCheckIn ? (
-        <Button
-          type="button"
-          variant="secondary"
-          full
-          disabled={busy || checkInState === 'sending'}
-          onClick={onCheckIn}
-        >
-          <BellRing aria-hidden="true" size={18} />
-          {checkInState === 'sending'
-            ? 'Sending…'
-            : checkInState === 'sent'
-              ? 'Check in again'
-              : (checkInLabel ?? 'Check in')}
-        </Button>
-      ) : null}
+      <div className={styles['memberActions']}>
+        {onSelectLogger && !managed && (
+          <Button type="button" disabled={busy} onClick={onSelectLogger}>
+            <Plus aria-hidden="true" size={18} /> Log for {member.displayName}
+          </Button>
+        )}
+        {canCheckIn && onCheckIn ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy || checkInState === 'sending'}
+            onClick={onCheckIn}
+          >
+            <BellRing aria-hidden="true" size={18} />
+            {checkInState === 'sending'
+              ? 'Sending…'
+              : checkInState === 'sent'
+                ? 'Check in again'
+                : (checkInLabel ?? 'Check in')}
+          </Button>
+        ) : null}
+        {onPermission && (
+          <Button type="button" disabled={busy} variant="secondary" onClick={onPermission}>
+            {member.canLogForMe
+              ? `Revoke ${member.displayName}’s access`
+              : `Let ${member.displayName} log for me`}
+          </Button>
+        )}
+      </div>
       {managed && member.leftAt === null ? (
         <div className="guest-controls stack">
           <Button type="button" full disabled={busy} onClick={onQuick}>

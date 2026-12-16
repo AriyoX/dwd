@@ -1,8 +1,13 @@
 import { Text, View } from 'react-native';
 import { useState } from 'react';
-import { DRINK_PRESETS, presetToPlanItem, type PlanItemInput } from '@dwd/core';
+import {
+  DRINK_PRESETS,
+  matchingPresetIndex,
+  presetToPlanItem,
+  type DrinkPreset,
+  type PlanItemInput,
+} from '@dwd/core';
 import { useTheme } from '@/providers/theme-provider';
-import { Disclosure } from './disclosure';
 import { Choice } from './choice';
 import { Action, PrimaryButton } from './primary-button';
 import { Notice, Panel } from './screen';
@@ -24,7 +29,7 @@ export function PlanEditor({
   disabled?: boolean;
   onEditingChange?: (editing: boolean) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, typography } = useTheme();
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const controlsDisabled = disabled;
   function editItem(value: typeof editing) {
@@ -39,26 +44,17 @@ export function PlanEditor({
     );
     editItem(null);
   }
-  function togglePreset(id: string) {
-    const preset = DRINK_PRESETS.find((p) => p.id === id);
-    if (!preset) return;
-    const existing = items.find(
-      (item) =>
-        !item.sharedBottleId &&
-        item.label === preset.label &&
-        item.category === preset.category &&
-        item.volumeMl === preset.volumeMl &&
-        item.abvPercent === preset.abvPercent,
-    );
+  function addPreset(preset: DrinkPreset) {
+    const existing = items[matchingPresetIndex(items, preset)];
     if (!existing && items.length >= 20) return;
-    const next = existing
-      ? items.filter((item) => item !== existing)
-      : [...items, presetToPlanItem(preset)];
     onChange(
-      next.map((item, index) => ({
-        ...item,
-        isQuickLog: next.some((p) => p.isQuickLog) ? item.isQuickLog : index === 0,
-      })),
+      existing
+        ? items.map((item) =>
+            item === existing
+              ? { ...item, plannedQuantity: Math.min(50, item.plannedQuantity + 1) }
+              : item,
+          )
+        : [...items, { ...presetToPlanItem(preset), isQuickLog: items.length === 0 }],
     );
   }
   function remove(index: number) {
@@ -83,24 +79,73 @@ export function PlanEditor({
   }
   return (
     <View style={{ gap: 16 }}>
-      <Choice
-        label="Chaser only"
-        selected={mode === 'water_only'}
-        disabled={controlsDisabled}
-        onPress={() => onModeChange('water_only')}
-      />
-      <Choice
-        label="Plan drinks"
-        selected={mode === 'drinks'}
-        disabled={controlsDisabled}
-        onPress={() => onModeChange('drinks')}
-      />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Choice
+            compact
+            label="Plan drinks"
+            selected={mode === 'drinks'}
+            disabled={disabled}
+            onPress={() => onModeChange('drinks')}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Choice
+            compact
+            label="Chaser only"
+            selected={mode === 'water_only'}
+            disabled={disabled}
+            onPress={() => onModeChange('water_only')}
+          />
+        </View>
+      </View>
       {mode === 'drinks' ? (
         <>
+          <Text style={typography.sectionTitle}>
+            {items.length
+              ? `Add to plan · ${items.reduce((sum, p) => sum + p.plannedQuantity, 0)} planned`
+              : 'Choose drinks'}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {DRINK_PRESETS.map((preset) => (
+              <View key={preset.id} style={{ flexGrow: 1, flexBasis: '46%' }}>
+                <PrimaryButton
+                  label={preset.label + (preset.estimate ? ' · estimate' : '')}
+                  icon="add-outline"
+                  variant="secondary"
+                  disabled={
+                    disabled || (items.length >= 20 && matchingPresetIndex(items, preset) === -1)
+                  }
+                  onPress={() => addPreset(preset)}
+                />
+              </View>
+            ))}
+          </View>
+          <PrimaryButton
+            label="Add custom drink"
+            icon="add-outline"
+            variant="quiet"
+            disabled={disabled || items.length >= 20}
+            onPress={() => editItem('new')}
+          />
+          {items.length ? (
+            <Text style={typography.body}>The circle logs your main drink.</Text>
+          ) : null}
           {items.map((item, index) => (
-            <Panel key={item.id ?? `${item.label}:${index}`}>
+            <Panel
+              key={item.id ?? `${item.label}:${index}`}
+              style={{
+                gap: 6,
+                padding: 14,
+                borderColor: item.isQuickLog ? colors.selectedBorder : colors.border,
+              }}
+            >
               <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
                 {item.label}
+              </Text>
+              <Text style={typography.body}>
+                {item.volumeMl} ml · {item.abvPercent}%
+                {item.sharedBottleId ? ' · shared bottle' : ''}
               </Text>
               <View
                 style={{
@@ -160,59 +205,40 @@ export function PlanEditor({
                 </Action>
               </View>
               <Choice
+                compact
                 label="Main drink"
                 selected={item.isQuickLog}
                 disabled={controlsDisabled}
                 onPress={() => onChange(items.map((p, i) => ({ ...p, isQuickLog: i === index })))}
               />
-              {!item.sharedBottleId ? (
-                <PrimaryButton
-                  label={`Edit ${item.label}`}
-                  variant="quiet"
-                  disabled={controlsDisabled}
-                  onPress={() => editItem(index)}
-                />
-              ) : null}
-              <Action
-                label={`Remove ${item.label} from plan`}
-                disabled={controlsDisabled}
-                onPress={() => remove(index)}
-                style={{ minHeight: 48, justifyContent: 'center' }}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                }}
               >
-                <Text style={{ color: colors.danger, fontSize: 15 }}>Remove from plan</Text>
-              </Action>
+                {!item.sharedBottleId ? (
+                  <PrimaryButton
+                    label={`Edit ${item.label}`}
+                    variant="quiet"
+                    disabled={controlsDisabled}
+                    onPress={() => editItem(index)}
+                  />
+                ) : null}
+                <Action
+                  label={`Remove ${item.label} from plan`}
+                  disabled={controlsDisabled}
+                  onPress={() => remove(index)}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text style={{ color: colors.danger, fontSize: 15 }}>Remove from plan</Text>
+                </Action>
+              </View>
             </Panel>
           ))}
-          <Disclosure
-            title={items.length ? 'Add another drink' : 'Choose drinks'}
-            defaultExpanded={items.length === 0}
-            disabled={controlsDisabled}
-          >
-            {DRINK_PRESETS.map((preset) => (
-              <Choice
-                key={preset.id}
-                label={preset.label}
-                detail={`${preset.volumeMl} ml · ${preset.abvPercent}% ABV${preset.estimate ? ' · estimate' : ''}`}
-                selected={items.some(
-                  (item) =>
-                    !item.sharedBottleId &&
-                    item.label === preset.label &&
-                    item.category === preset.category &&
-                    item.volumeMl === preset.volumeMl &&
-                    item.abvPercent === preset.abvPercent,
-                )}
-                disabled={controlsDisabled}
-                onPress={() => togglePreset(preset.id)}
-              />
-            ))}
-            <PrimaryButton
-              label="Add custom drink"
-              icon="add-outline"
-              variant="quiet"
-              disabled={controlsDisabled || items.length >= 20}
-              onPress={() => editItem('new')}
-            />
-          </Disclosure>
+          <Text style={typography.body}>A plan is not a safe drinking limit.</Text>
         </>
       ) : null}
     </View>

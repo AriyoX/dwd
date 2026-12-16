@@ -2,7 +2,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lightTheme } from '@dwd/core';
+import { lightTheme, quickScope } from '@dwd/core';
 import QuickLogScreen from '../../app/quick-log';
 import QuickHistoryScreen from '../../app/quick-history';
 import QuickTransferScreen from '../../app/quick-transfer';
@@ -30,13 +30,18 @@ const runtime = vi.hoisted(() => ({
   completeIntroduction: vi.fn(),
   uuid: 0,
   failWrites: false,
+  nights: [] as { id: string; title: string; status: string }[],
   getNights: vi.fn(() => Promise.resolve([])),
   getSnapshot: vi.fn(),
   remember: vi.fn(),
   saveSession: vi.fn((_client: unknown, session: unknown) => Promise.resolve(session)),
 }));
+vi.mock('@/hooks/use-account-query', () => ({
+  useAccountQuery: () => ({ data: runtime.nights, refresh: runtime.getNights }),
+}));
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => runtime.params,
+  useFocusEffect: vi.fn(),
   useRouter: () => runtime.router,
 }));
 vi.mock('react-native', () => ({
@@ -145,6 +150,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   runtime.params = {};
   runtime.account = null;
+  runtime.nights = [];
   runtime.failWrites = false;
   runtime.router.push.mockClear();
   runtime.getNights.mockClear();
@@ -159,8 +165,60 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => root?.unmount());
   root = null;
+  vi.useRealTimers();
 });
 describe('native public Quick Log', () => {
+  it('offers a planned night at one hour and keeps the exact source through setup', async () => {
+    vi.useFakeTimers();
+    const userId = 'bd100000-0000-4000-8000-000000000083';
+    runtime.account = { user: { id: userId } };
+    const store = nativeQuickStore(quickScope(userId));
+    store.acknowledgeEligibility();
+    store.log('shot');
+    store.log('chaser');
+    const source = store.session();
+    await render();
+    await act(() => {
+      vi.advanceTimersByTime(3_599_999);
+    });
+    expect(button('Switch')).toBeUndefined();
+    await act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(content()).toContain('share photo memories');
+    expect(button('Add a photo')).toBeUndefined();
+    await press('Switch');
+    expect(runtime.router.push).toHaveBeenCalledWith('/night/new');
+    expect(nativeQuickOffer(userId, 'create')).toEqual({
+      scope: quickScope(userId),
+      sessionId: source?.id,
+    });
+    expect(store.session()).toEqual(source);
+  });
+  it('remembers Keep Quick Log for this session and carries a new guest session through sign-in', async () => {
+    vi.useFakeTimers();
+    const store = nativeQuickStore('guest');
+    store.acknowledgeEligibility();
+    store.log('drink');
+    await render();
+    await act(() => {
+      vi.advanceTimersByTime(3_600_000);
+    });
+    await press('Keep Quick Log');
+    await act(() => root?.unmount());
+    await render();
+    expect(button('Sign in to switch')).toBeUndefined();
+    await act(() => {
+      store.startNew();
+      store.log('chaser');
+      vi.advanceTimersByTime(3_600_000);
+    });
+    await press('Sign in to switch');
+    expect(runtime.remember).toHaveBeenCalledWith(
+      `/quick-transfer?scope=guest&sessionId=${store.session()?.id}`,
+    );
+    expect(runtime.router.push).toHaveBeenCalledWith('/auth/sign-in');
+  });
   it('takes signed-out guests back to Welcome and retains their logs', async () => {
     nativeQuickStore('guest').acknowledgeEligibility();
     await render();
@@ -188,7 +246,28 @@ describe('native public Quick Log', () => {
     });
     expect(button('Dismiss Quick Log suggestion')).toBeUndefined();
     expect(values.get('dwd.quick-log.suggestion.v1:guest')).toBe('seen');
+    await press('Log now');
+    expect(runtime.router.push).toHaveBeenLastCalledWith('/quick-log?scope=guest');
     vi.unstubAllGlobals();
+  });
+  it('keeps a direct shortcut and totals on Tonight only for active sessions', async () => {
+    const store = nativeQuickStore('guest');
+    store.acknowledgeEligibility();
+    await act(() => {
+      root = create(<QuickLogSuggestion resumeOnly />);
+    });
+    expect(button('Log now')).toBeUndefined();
+    await act(() => {
+      store.log('drink');
+    });
+    const resume = 'Resume Quick Log, 1 drink · 0 chasers';
+    expect(button('Dismiss Quick Log suggestion')).toBeUndefined();
+    await press(resume);
+    expect(runtime.router.push).toHaveBeenLastCalledWith('/quick-log?scope=guest');
+    await act(() => {
+      store.finish(store.session()!.id);
+    });
+    expect(button(resume)).toBeUndefined();
   });
   it.each([false, true])('keeps transferred sessions in history (partial: %s)', async (partial) => {
     const store = nativeQuickStore('guest');
@@ -237,6 +316,24 @@ describe('native public Quick Log', () => {
     await press('Undo last action');
     expect(content()).toContain('0 drinks · 0 chasers');
   });
+  it('offers a joined night after a shot and opens review without transferring', async () => {
+    const userId = 'bd100000-0000-4000-8000-000000000096';
+    const nightId = 'bd100000-0000-4000-8000-000000000097';
+    runtime.account = { user: { id: userId } };
+    runtime.nights = [{ id: nightId, title: 'Friday', status: 'active' }];
+    const store = nativeQuickStore(quickScope(userId));
+    store.acknowledgeEligibility();
+    await render();
+    expect(button('Review logs')).toBeUndefined();
+    await press('Log a shot');
+    expect(content()).toContain('Add your logs to Friday?');
+    await press('Review logs');
+    expect(runtime.router.push).toHaveBeenCalledWith({
+      pathname: '/quick-transfer',
+      params: { scope: 'account', sessionId: store.session()?.id, nightId },
+    });
+    expect(store.session()?.entries[0]?.destination).toBeFalsy();
+  });
   it('closes session options after logging a shot and explains empty activity', async () => {
     nativeQuickStore('guest').acknowledgeEligibility();
     await render();
@@ -244,7 +341,8 @@ describe('native public Quick Log', () => {
     expect(content()).toContain('No entries yet.');
     await press('Session options');
     await press('Log a shot');
-    expect(button('Log a shot')).toBeUndefined();
+    expect(content()).toContain('Includes 1 shot');
+    expect(button('Finish and start new')).toBeUndefined();
     expect(content()).toContain('1 drink · 0 chasers');
   });
   it('keeps unsaved guest entries in the logger before starting an authentication handoff', async () => {
@@ -436,7 +534,7 @@ describe('native public Quick Log', () => {
     expect(content()).toContain('2 drinks · 0 chasers');
     await press('Chaser');
     expect(content()).toContain('2 drinks · 1 chaser');
-    expect(runtime.announce).toHaveBeenCalled();
+    expect(runtime.announce).toHaveBeenLastCalledWith('Chaser logged. 2 drinks · 1 chaser');
     expect(runtime.haptic).not.toHaveBeenCalled();
     await press('Undo last action');
     expect(content()).toContain('2 drinks · 0 chasers');

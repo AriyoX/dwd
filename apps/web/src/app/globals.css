@@ -391,6 +391,10 @@
   --red: var(--danger);
   --focus: var(--action);
   --radius: 22px;
+  --cafe-wine: #451629;
+  --cafe-peach: #ffb29f;
+  --cafe-cream: #fff5e5;
+  --cafe-check: repeating-conic-gradient(#b4575d 0 25%, #f7c5af 0 50%) 0 0 / 12px 12px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   font-family:
@@ -948,27 +952,25 @@ p {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - 32px);
-  justify-content: space-between;
-  border-radius: 26px;
-  background: var(--surface-soft);
-  padding: clamp(28px, 4vw, 64px);
+  background: var(--cafe-wine);
+  border-radius: 8px;
   overflow: hidden;
 }
-.auth-aside-heading {
-  margin-top: 48px;
-  font-size: clamp(2.5rem, 4vw, 4.5rem);
-  font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-  color: var(--primary);
+.auth-aside > a {
+  align-self: flex-start;
+  padding: 24px 32px;
 }
-.auth-aside-heading em {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 400;
+.auth-aside .wordmark {
+  background: var(--cafe-cream);
 }
-.auth-aside .night-illustration {
-  max-width: 340px;
-  margin-block: 0;
+.auth-photo {
+  flex: 1;
+  background: url('/dwd/cafe-table.webp') center / cover;
+}
+.auth-aside::after {
+  content: '';
+  height: 12px;
+  background: var(--cafe-check);
 }
 .auth-desktop-nav {
   display: flex;
@@ -1021,7 +1023,9 @@ p {
   padding-block: 52px;
 }
 .auth-form-wrap h1 {
-  font-size: clamp(2.2rem, 3.4vw, 3rem);
+  font:
+    400 clamp(2.6rem, 4vw, 3.65rem)/1.04 Georgia,
+    serif;
   margin-bottom: 10px;
 }
 .auth-footer {
@@ -1038,29 +1042,6 @@ p {
 }
 .auth-mobile-brand {
   display: none;
-}
-.auth-steps {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-width: 440px;
-  width: 100%;
-  align-self: center;
-}
-.auth-steps li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.auth-steps li span:last-child {
-  margin-left: auto;
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
 }
 .night-illustration {
   position: relative;
@@ -1115,7 +1096,9 @@ p {
   margin-bottom: 32px;
 }
 .home-heading h1 {
-  font-size: clamp(2.15rem, 4vw, 3.25rem);
+  font:
+    400 clamp(2.45rem, 5vw, 4rem)/1.06 Georgia,
+    serif;
 }
 .home-date {
   white-space: nowrap;
@@ -1139,23 +1122,44 @@ p {
   align-items: flex-start;
   justify-content: space-between;
 }
+.home-heading .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.start-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #321120f5 0%, #321120cf 33%, #32112024 80%),
+    url('/dwd/cafe-table.webp') center 54% / cover;
+}
 .start-card h2 {
   position: relative;
   z-index: 1;
-  max-width: 180px;
-  font-size: 2rem;
+  color: var(--cafe-cream);
+  max-width: 9ch;
+  font:
+    400 clamp(2.1rem, 3.6vw, 3.2rem)/1.04 Georgia,
+    serif;
   letter-spacing: -0.045em;
 }
-.start-card .night-illustration {
-  position: absolute;
-  right: -6px;
-  top: 3px;
-  width: 57%;
-  margin: 0;
-}
-.start-card .button {
+.start-card > .button {
+  background: var(--cafe-cream);
+  color: var(--cafe-wine);
   position: relative;
   z-index: 1;
+}
+.start-card > .button:focus-visible {
+  outline-color: var(--cafe-cream);
+}
+@media (hover: hover) and (pointer: fine) {
+  .start-card > .button-primary:hover:not(:disabled) {
+    background: var(--cafe-peach);
+  }
 }
 .join-card {
   display: flex;
@@ -1868,13 +1872,12 @@ p {
     grid-template-columns: 0.85fr 1fr;
     padding: 12px;
   }
-  .auth-aside {
-    padding: 28px;
-  }
   .auth-main {
     padding: 24px;
   }
   .home-heading {
+    flex-wrap: wrap;
+    gap: 8px 16px;
     align-items: flex-start;
   }
   .home-date {
@@ -1883,11 +1886,6 @@ p {
   .start-card,
   .join-card {
     padding: 24px;
-  }
-  .start-card .night-illustration {
-    width: 63%;
-    top: 22px;
-    right: -30px;
   }
 }
 @media (max-width: 620px) {
@@ -1903,6 +1901,8 @@ p {
     padding: 28px 24px 22px;
   }
   .auth-mobile-brand {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1915,7 +1915,7 @@ p {
     padding-block: 48px;
   }
   .auth-form-wrap h1 {
-    font-size: 2.5rem;
+    font-size: 2.8rem;
   }
   .page-shell {
     padding-inline: 18px;
@@ -1928,12 +1928,7 @@ p {
     gap: 16px;
   }
   .start-card {
-    min-height: 245px;
-  }
-  .start-card .night-illustration {
-    width: 54%;
-    top: -6px;
-    right: 0;
+    min-height: 200px;
   }
   .join-card {
     gap: 18px;
@@ -1979,10 +1974,6 @@ p {
   }
   .dialog-sheet {
     padding-inline: 18px;
-  }
-  .start-card .night-illustration {
-    right: -18px;
-    top: 22px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2087,7 +2078,9 @@ p {
 body:has(.segment-nav) .theme-toggle {
   bottom: calc(94px + var(--safe-bottom));
 }
-/* Keep appearance controls from covering the logger's full-width actions. */
+/* Keep appearance controls clear of the demo and full-width actions. */
+body:has(#landing-intro) .theme-toggle,
+body:has(.home-shell) .theme-toggle,
 body:has(.quick-log-shell) .theme-toggle,
 body:has(.active-night-shell) .theme-toggle,
 body:has(.auth-shell) .theme-toggle {
@@ -2216,13 +2209,13 @@ textarea.input {
 .tour-shade {
   position: fixed;
   z-index: 100;
-  background: var(--scrim);
   touch-action: none;
 }
 body[data-tour-active='true'] .theme-toggle {
   visibility: hidden;
 }
 .tour-loading-shade {
+  background: var(--scrim);
   inset: 0;
 }
 .tour-spotlight {
@@ -2230,7 +2223,13 @@ body[data-tour-active='true'] .theme-toggle {
   z-index: 101;
   border: 2px solid var(--focus);
   border-radius: 12px;
-  box-shadow: 0 0 0 2px var(--surface);
+  /* Paint one continuous scrim. The four transparent shades still block outside taps. */
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 100vmax var(--scrim);
+}
+.tour-spotlight[data-target='log-drink'] {
+  border-radius: 50%;
 }
 .tour-coach {
   position: fixed;
@@ -2245,7 +2244,7 @@ body[data-tour-active='true'] .theme-toggle {
   background: var(--surface);
   box-shadow: 0 16px 48px #160b1233;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .tour-coach h2 {
   font-size: 1.15rem;
@@ -2261,24 +2260,18 @@ body[data-tour-active='true'] .theme-toggle {
 .tour-coach .dialog-close {
   top: 6px;
   right: 6px;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
 }
-.tour-progress {
-  display: flex;
-  gap: 6px;
-}
-.tour-progress span {
-  flex: 1;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--border);
-}
-.tour-progress .active {
-  background: var(--accent);
+.tour-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
 }
 .tour-actions {
   display: flex;
+  flex-wrap: wrap;
+  margin-top: 4px;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -2311,43 +2304,24 @@ body[data-tour-active='true'] .theme-toggle {
   }
 }
 
-.install-hint {
-  position: fixed;
-  z-index: 40;
-  right: 20px;
-  bottom: 76px;
-  width: min(380px, calc(100vw - 32px));
+.install-options,
+.install-options .stack {
+  gap: 8px;
+}
+.install-options ol {
+  display: grid;
+  gap: 6px;
+  list-style: decimal;
+  padding-inline-start: 1.35em;
+}
+.install-help summary {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 8px 28px #160b1222;
-}
-.install-hint strong {
-  font-size: 0.9rem;
-}
-.install-hint p {
-  margin-top: 4px;
-}
-.install-hint .text-link {
-  border: 0;
-  background: transparent;
-  padding: 8px 0 0;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
 }
-.install-hint .button-icon {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-}
-@media (max-width: 620px) {
-  .install-hint {
-    right: 16px;
-    bottom: calc(76px + var(--safe-bottom));
-  }
+.install-help[open] summary {
+  margin-bottom: 8px;
 }
 
 /* The supplied vector mark inherits the exact signature color in each theme. */
@@ -3063,11 +3037,11 @@ body[data-tour-active='true'] .theme-toggle {
   line-height: 1.1;
   font-weight: 500;
 }
-.history-card:nth-child(3n + 2) .history-date {
+.history-entry:nth-child(3n + 2) .history-date {
   background: var(--water-soft);
   color: var(--water-text);
 }
-.history-card:nth-child(3n) .history-date {
+.history-entry:nth-child(3n) .history-date {
   background: var(--surface-raised);
   color: var(--text);
 }
@@ -3223,6 +3197,43 @@ body[data-tour-active='true'] .theme-toggle {
   padding: 24px;
   background: var(--surface);
 }
+.history-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 520px) {
+  .history-entry {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+.memory-invite {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  background: var(--primary-soft);
+  border-radius: 18px;
+}
+.memory-invite .row,
+.memory-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.memory-reactions .button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 9px;
+  font-size: 1rem;
+}
+.memory-reactions [aria-pressed='true'] {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.memories-header h1,
 .memories-header h2 {
   font-size: 1.1rem;
 }
@@ -3470,4 +3481,128 @@ body[data-tour-active='true'] .theme-toggle {
   padding: 14px 16px;
   border-radius: 16px;
   background: var(--surface-soft);
+}
+
+.active-night-shell {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.group-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.group-roster .participant-card {
+  gap: 12px;
+  padding: 16px;
+}
+.group-roster .participant-stats {
+  padding-block: 8px;
+}
+.group-roster .participant-stats dd {
+  font-size: 1.25rem;
+}
+.group-roster .participant-stats > div {
+  gap: 1px;
+}
+.group-roster .participant-card .button {
+  padding-inline: 12px;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.participant-switcher {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.participant-switcher-track {
+  padding-bottom: 3px;
+}
+.participant-chip {
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.dialog-content:has(.plan-save) {
+  padding-bottom: 4px;
+}
+.dialog-content .plan-save {
+  position: sticky;
+  display: grid;
+  gap: 8px;
+  background: var(--surface);
+  padding-top: 8px;
+  bottom: -4px;
+  z-index: 1;
+  box-shadow: 0 0 0 6px var(--surface);
+}
+
+.active-night-shell .participant-switcher-track {
+  align-items: center;
+}
+.active-night-shell .participant-chip {
+  border-radius: 30px;
+  gap: 8px;
+  padding: 6px 13px 6px 7px;
+  min-height: 48px;
+}
+.active-night-shell .participant-chip-selected {
+  background: var(--primary-soft);
+}
+.active-night-shell .participant-chip .avatar {
+  width: 32px;
+  height: 32px;
+}
+.active-night-shell .participant-chip strong {
+  font-size: 0.9rem;
+}
+.active-night-shell .participant-chip small {
+  font-size: 0.75rem;
+}
+.active-night-shell .participant-chip:active {
+  transform: scale(0.98);
+}
+.active-night-shell :is(button, summary, a) {
+  touch-action: manipulation;
+  scroll-margin-block: 16px calc(96px + var(--safe-bottom));
+}
+.active-night-shell .dialog-sheet :is(button, summary, a) {
+  scroll-margin-block-end: 64px;
+}
+
+@media (max-height: 800px) {
+  .page-shell.active-night-shell {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    gap: 8px;
+  }
+  .active-night-shell .segment-nav {
+    bottom: max(6px, var(--safe-bottom));
+    padding: 4px;
+  }
+  .active-night-shell .segment-nav button {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .active-night-shell .participant-chip {
+    padding-block: 3px;
+    min-height: 44px;
+  }
+  .active-night-shell .participant-switcher-track {
+    padding-block: 0;
+  }
+  .dialog-sheet:has(.plan-save) {
+    padding: 18px 16px 10px;
+    max-height: min(95dvh, calc(100dvh - 2rem - var(--safe-bottom)));
+  }
+  .dialog-sheet:has(.plan-save) > p {
+    margin-top: 4px;
+    font-size: 0.875rem;
+  }
+  .dialog-content:has(.plan-save) {
+    margin-top: 12px;
+    gap: 10px;
+  }
 }

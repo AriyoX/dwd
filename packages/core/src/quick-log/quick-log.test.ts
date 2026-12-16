@@ -7,6 +7,11 @@ import {
   quickCountLabel,
   quickCounts,
   quickSessionForNight,
+  quickNightOffer,
+  quickSwitchDue,
+  quickScope,
+  quickTransferSource,
+  QUICK_LOG_STALE_MS,
   type QuickSession,
 } from './quick-log';
 let nextId = 0;
@@ -39,6 +44,73 @@ describe('returning from a planned night', () => {
       ],
     };
   }
+  it('offers a single active destination or asks which night to use', () => {
+    const time = '2026-12-15T18:00:00Z';
+    const a = {
+      id: 'a',
+      title: 'A',
+      status: 'active',
+      role: 'member',
+      startsAt: time,
+      endsAt: time,
+      lastActivityAt: time,
+    } as const;
+    const b = { ...a, id: 'b', title: 'B' };
+    const ended = { ...a, id: 'past', status: 'ended' } as const;
+    expect(quickNightOffer([ended])).toBeNull();
+    expect(quickNightOffer([ended, a])).toMatchObject({ nightId: 'a', action: 'Review logs' });
+    expect(quickNightOffer([a, b])).toMatchObject({ nightId: undefined, action: 'Choose night' });
+    expect(quickNightOffer([b, a])?.key).toBe(quickNightOffer([a, b])?.key);
+  });
+  it('offers the switch only for transferable, unlinked, current logs at one hour', () => {
+    const item = session('night', 'me', '2026-12-15T23:30:00Z');
+    const record = emptyQuickRecord('guest');
+    record.activeSessionId = item.id;
+    record.sessions = [item];
+    const start = Date.parse(item.createdAt);
+    const due = (ms = 3_600_000) => quickSwitchDue(record, item, undefined, start + ms);
+    expect(due()).toBe(false);
+    item.entries = item.entries.map((entry) => ({ ...entry, destination: null }));
+    expect(due(3_599_999)).toBe(false);
+    expect(due()).toBe(true);
+    expect(due(QUICK_LOG_STALE_MS)).toBe(false);
+    item.state = 'finished';
+    expect(due()).toBe(false);
+    item.state = 'active';
+    item.claimedBy = 'someone-else';
+    expect(due()).toBe(false);
+    item.claimedBy = null;
+    item.entries = [];
+    expect(due()).toBe(false);
+  });
+  it('only offers unclaimed or own fresh logs with no conflicting destination', () => {
+    const item = session('night', 'me', '2026-12-15T18:00:00Z');
+    const record = emptyQuickRecord('guest');
+    record.activeSessionId = item.id;
+    record.sessions = [item];
+    const now = Date.parse(item.updatedAt);
+    const source = () => quickTransferSource([record], 'owner', 'night', now);
+    expect(source()).toBeUndefined();
+    item.entries = item.entries.map((entry) => ({ ...entry, destination: null }));
+    expect(source()).toBe(item);
+    expect(
+      quickTransferSource([record], 'owner', 'night', now + QUICK_LOG_STALE_MS),
+    ).toBeUndefined();
+    item.claimedBy = 'someone-else';
+    expect(source()).toBeUndefined();
+    item.claimedBy = null;
+    item.scope = quickScope('another');
+    expect(source()).toBeUndefined();
+    item.scope = quickScope('owner');
+    expect(source()).toBe(item);
+    record.intent = {
+      sessionId: item.id,
+      accountId: 'owner',
+      nightId: 'other',
+      destination: 'choose',
+    };
+    expect(source()).toBeUndefined();
+  });
   it('finds the matching session instead of a newer unrelated night or membership', () => {
     const linked = session('night', 'self', '2026-10-21T18:00:00Z');
     const sessions = [
@@ -117,6 +189,14 @@ describe('drink and chaser meaning', () => {
     };
     const upgraded = parseQuickRecord(JSON.stringify(old), 'guest');
     expect(upgraded.version).toBe(3);
+    expect(
+      quickTransferSource(
+        [upgraded],
+        operation.accountId,
+        operation.nightId,
+        Date.parse(recordedAt),
+      ),
+    ).toBeUndefined();
     expect(upgraded.operations[0]).toEqual(operation);
     expect(upgraded.undo).toEqual(old.undo);
     expect(upgraded.sessions[0]?.entries[0]?.kind).toBe('shot');

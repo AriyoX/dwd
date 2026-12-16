@@ -297,9 +297,9 @@ it('offers a choice when the invite member has no drink plan', async () => {
   expect(quickMainDrink(runtime.snapshot!.members[0]!)).toBeUndefined();
   await mount();
   await press('Choose a drink');
-  expect(runtime.router.push).toHaveBeenCalledWith(`/night/${id(3)}/plan`);
+  expect(runtime.router.push).toHaveBeenCalledWith(`/night/${id(3)}/plan?from=quick-log`);
   await press('Choose another drink');
-  expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/plan`);
+  expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/plan?from=quick-log`);
 });
 
 it('opens planned drink choices separately from editing the plan and sharing bottles', async () => {
@@ -307,7 +307,7 @@ it('opens planned drink choices separately from editing the plan and sharing bot
   await press('Choose another drink');
   expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/log`);
   await press('Edit plan');
-  expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/plan`);
+  expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/plan?from=quick-log`);
   await press('Shared bottles');
   expect(runtime.router.push).toHaveBeenLastCalledWith(`/night/${id(3)}/bottles`);
   expect(runtime.log).not.toHaveBeenCalled();
@@ -316,13 +316,15 @@ it('opens planned drink choices separately from editing the plan and sharing bot
 it('returns from the planned night to its exact linked quick session', async () => {
   runtime.sessions = [quick];
   await act(() => {
-    root = create(<QuickLogReturn nightId={id(3)} memberId={id(2)} />);
+    root = create(<QuickLogReturn now={Date.now()} nightId={id(3)} memberId={id(2)} />);
   });
   await press('Back to Quick Log');
   expect(runtime.router.dismissTo).toHaveBeenCalledExactlyOnceWith({
     pathname: '/quick-log',
     params: { scope: 'account', sessionId: quick.id },
   });
-  await act(() => root?.update(<QuickLogReturn nightId={id(20)} memberId={id(2)} />));
+  await act(() =>
+    root?.update(<QuickLogReturn now={Date.now()} nightId={id(20)} memberId={id(2)} />),
+  );
   expect(button('Back to Quick Log')).toBeUndefined();
 });

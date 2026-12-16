@@ -38,11 +38,13 @@ Record the dedicated Supabase project name, organization, and project reference 
 - [ ] Before planning, verify B can view, log water, leave, and open emergency help, but cannot log alcohol.
 - [ ] Create B’s plan; verify B can quick-log itself and cannot see controls to log for A or the managed guest.
 - [ ] In A, verify B’s update appears without manual reload. In B, verify A’s update appears.
-- [ ] Try calling the plan/log RPC for the other account using DevTools or a test client. It must return permission denied and create no row.
+- [ ] Verify A can log B’s planned shot and a chaser without a grant. Check that A cannot edit B’s plan or log an unplanned custom drink for B. Verify B can see who logged the entries and undo them.
 
 ## C. Realtime and guest management
 
 - [ ] Redeem the invite in C and create C’s own plan.
+- [ ] Verify C cannot log for B. In B’s Group view, grant C permission. In C, choose B and log a shot. Revoke access in B and verify C’s next tap cannot add to either account. Check that leaving and rejoining does not restore access.
+- [ ] Log a shot and a chaser in Quick Log. Join a night and dismiss the transfer offer. Verify the entries remain private. Review the transfer from the night, confirm once, and return to Quick Log. Check both entries appear once under the correct member.
 - [ ] Confirm group cards are not ranked or sorted by consumption.
 - [ ] In A, log alcohol and water specifically for the managed guest. Each confirmation and success message must name the guest.
 - [ ] In B and C, verify the same guest status is visible but all guest controls are absent.
@@ -102,7 +104,7 @@ Record the dedicated Supabase project name, organization, and project reference 
 
 ## DWD handoff regressions
 
-- [ ] Start a fresh host setup and confirm every new drink row says `Choose a drink`; Beer appears only after selecting Beer. Test a custom row, removing all rows, switching to water only, and saving an intentional water-only plan.
+- [ ] Start with an empty drink plan. Add Shot twice and verify a single row with quantity two. Add Beer, change the main drink, edit serving details, and remove a row. Save a chaser-only plan.
 - [ ] Join with an account, finish setup, log a drink, refresh the original `setup=1` URL, use back/forward, hide/show the tab, and reconnect. No new plan or drink chooser should open after setup is complete. Repeat with a water-only setup and blocked browser storage.
 - [ ] In A, B, and the host-managed guest card, compare the saved drink count, label/category breakdown, serving ml/ABV detail, water count, planned count, and departed label. Undo a log and verify both count and breakdown update. Queue one log offline and confirm only A shows it as pending until synchronization.
 - [ ] Trigger plan-exceeded and after-end warnings together. Tap `Log anyway` repeatedly on a phone-sized viewport, reload during confirmation, lose the response after commit, restore connectivity, and retry. Verify one canonical idempotency key and a recoverable local record for storage/auth failures.

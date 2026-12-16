@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { QuickLogProvider } from './provider';
-import { QuickLogHeader } from './header';
+import { QuickLogHeader, QuickSetupHint } from './header';
 import { MoveLogsLink } from './move-link';
 import { ConnectionProvider } from '@/providers/connection-provider';
 
@@ -20,6 +20,7 @@ export function QuickLogShell({ children }: { children: ReactNode }) {
           <QuickLogProvider>
             <QuickLogHeader />
             {children}
+            <QuickSetupHint />
           </QuickLogProvider>
         </ConnectionProvider>
       </Suspense>

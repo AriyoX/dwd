@@ -3,8 +3,15 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import type { NightSnapshot } from '@dwd/core';
-import { hasQuickLogs, quickCountLabel, quickCounts } from '@dwd/core';
-import { removeManagedGuest } from '@dwd/data';
+import {
+  canGrantLogging,
+  groupRoster,
+  hasQuickLogs,
+  quickCountLabel,
+  quickCounts,
+  quickTotalsLabel,
+} from '@dwd/core';
+import { removeManagedGuest, setNightLogPermission } from '@dwd/data';
 import { useNightAction } from '@/hooks/use-night-action';
 import { confirmAction } from '@/lib/confirm';
 import { nightAccess } from '@/lib/night-features';
@@ -18,10 +25,12 @@ export function NightPeople({
   snapshot,
   busy,
   refresh,
+  onSelectLogger,
 }: {
   snapshot: NightSnapshot;
   busy: boolean;
   refresh: () => Promise<void>;
+  onSelectLogger: (id: string) => void;
 }) {
   const router = useRouter();
   const { client } = useSupabase();
@@ -33,10 +42,14 @@ export function NightPeople({
   return (
     <View style={{ gap: 16 }}>
       <Text accessibilityRole="header" style={typography.sectionTitle}>
-        People
+        Your people · {snapshot.members.filter((person) => !person.leftAt).length} here
+      </Text>
+      <Text style={typography.body}>
+        The host can log for everyone. You can also let a friend log your planned drinks and chasers
+        for this night.
       </Text>
       <Panel style={{ gap: 0 }}>
-        {snapshot.members.map((member, index) => {
+        {groupRoster(snapshot).map((member, index) => {
           const access = nightAccess(snapshot, member.id);
           return (
             <View
@@ -77,7 +90,13 @@ export function NightPeople({
                         ? access.canManage
                           ? 'You log for them'
                           : 'Host logs for them'
-                        : 'Logs their own drinks'}
+                        : member.canLogForMe
+                          ? 'Can log for you'
+                          : member.planSetupCompletedAt === null
+                            ? 'No plan yet'
+                            : !member.planItems.some((p) => !p.archivedAt)
+                              ? 'Chaser only'
+                              : `${member.planItems.filter((p) => !p.archivedAt).reduce((sum, p) => sum + p.plannedQuantity, 0)} planned`}
                   </Text>
                 </View>
               </View>
@@ -90,25 +109,63 @@ export function NightPeople({
                   backgroundColor: colors.surfaceSoft,
                 }}
               >
-                {member.drinkLogs.filter((l) => !l.deletedAt).length +
-                  quickCounts(member.quickLogs ?? []).drink}{' '}
-                drinks ·{' '}
-                {member.waterLogs.filter((l) => !l.deletedAt).length +
-                  quickCounts(member.quickLogs ?? []).chaser}{' '}
-                chasers
+                {quickTotalsLabel(
+                  member.drinkLogs.filter((l) => !l.deletedAt).length +
+                    quickCounts(member.quickLogs ?? []).drink,
+                  member.waterLogs.filter((l) => !l.deletedAt).length +
+                    quickCounts(member.quickLogs ?? []).chaser,
+                )}
               </Text>
               {hasQuickLogs(member.quickLogs) ? (
                 <Text style={typography.body}>
                   Earlier · {quickCountLabel(member.quickLogs ?? [])}
                 </Text>
               ) : null}
-              <Text style={typography.body}>
-                {member.planSetupCompletedAt === null
-                  ? 'No plan yet'
-                  : !member.planItems.some((p) => !p.archivedAt)
-                    ? 'Chaser only'
-                    : `${member.planItems.filter((p) => !p.archivedAt).reduce((sum, p) => sum + p.plannedQuantity, 0)} drinks planned`}
-              </Text>
+              {access.canLog && member.id !== snapshot.currentMemberId ? (
+                <PrimaryButton
+                  label={`Log for ${member.displayName}`}
+                  icon="add-outline"
+                  disabled={disabled}
+                  onPress={() => onSelectLogger(member.id)}
+                />
+              ) : null}
+              {canGrantLogging(snapshot, member) ? (
+                <PrimaryButton
+                  label={
+                    member.canLogForMe
+                      ? `Revoke ${member.displayName}’s access`
+                      : `Let ${member.displayName} log for me`
+                  }
+                  variant="secondary"
+                  disabled={disabled}
+                  onPress={() =>
+                    void (async () => {
+                      if (!client || disabled) return;
+                      const allow = !member.canLogForMe;
+                      if (
+                        !(await confirmAction(
+                          allow
+                            ? `Let ${member.displayName} log for you?`
+                            : `Stop ${member.displayName} logging for you?`,
+                          allow
+                            ? 'They can add drinks from your plan and chasers for this night. You can revoke access in Group.'
+                            : 'Their earlier entries stay in your log.',
+                          allow ? 'Allow for this night' : 'Revoke access',
+                          !allow,
+                        ))
+                      )
+                        return;
+                      await action.run(
+                        () =>
+                          setNightLogPermission(client, snapshot.currentMemberId, member.id, allow),
+                        allow
+                          ? `${member.displayName} can now log for you.`
+                          : `${member.displayName} can no longer log for you.`,
+                      );
+                    })()
+                  }
+                />
+              ) : null}
               {access.canCheckIn ? (
                 <PrimaryButton
                   label={member.memberType === 'guest' ? 'Ask host to check in' : 'Check in'}
@@ -118,20 +175,6 @@ export function NightPeople({
                   busyLabel="Sending check-in"
                   disabled={disabled}
                   onPress={() => void checkIns.send(member.id)}
-                />
-              ) : null}
-              {access.canManage ? (
-                <PrimaryButton
-                  label={`Log for ${member.displayName}`}
-                  icon="add-outline"
-                  variant="secondary"
-                  disabled={disabled}
-                  onPress={() =>
-                    router.push({
-                      pathname: `/night/${snapshot.night.id}/log`,
-                      params: { memberId: member.id },
-                    })
-                  }
                 />
               ) : null}
               {checkIns.feedbackMemberId === member.id && (checkIns.issue || checkIns.notice) ? (

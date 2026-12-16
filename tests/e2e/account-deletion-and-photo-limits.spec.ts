@@ -1,3 +1,4 @@
+import { openMemoryInterval, moveMemoryToPreviousInterval } from './memory-fixture';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -91,7 +92,7 @@ test('Storage enforces concurrent photo limits and the worker deletes actual pho
   });
   if (started.error || !started.data) throw new Error('Fixture night failed.');
   const nightId = (started.data as { nightId: string }).nightId;
-  expect((await user.client.rpc('end_night', { p_night_id: nightId })).error).toBeNull();
+  openMemoryInterval(nightId);
   const oversized = await user.client.storage
     .from('night-memories')
     .upload(`${nightId}/${user.id}/${randomUUID()}.jpg`, Buffer.alloc(MAX_MEMORY_PHOTO_BYTES + 1), {
@@ -132,13 +133,14 @@ test('Storage enforces concurrent photo limits and the worker deletes actual pho
   expect(
     (await user.client.rpc('delete_night_photo', { p_photo_id: exactLimitId })).error,
   ).toBeNull();
-  const paths = Array.from({ length: 4 }, () => `${nightId}/${user.id}/${randomUUID()}.png`);
+  const paths = Array.from({ length: 7 }, () => `${nightId}/${user.id}/${randomUUID()}.png`);
   const uploads = await Promise.all(
     paths.map((path) =>
       user.client.storage.from('night-memories').upload(path, bytes, { contentType: 'image/png' }),
     ),
   );
-  expect(uploads.filter((result) => result.error === null)).toHaveLength(2);
+  expect(uploads.filter((result) => result.error === null)).toHaveLength(5);
+  expect((await user.client.rpc('end_night', { p_night_id: nightId })).error).toBeNull();
   const savedPath = uploads.find((result) => result.data)?.data?.path;
   if (!savedPath) throw new Error('No fixture photo uploaded.');
   const signed = await user.client.storage.from('night-memories').createSignedUrl(savedPath, 300);
@@ -227,9 +229,9 @@ test('large photos compress in the browser and photos that cannot fit are reject
   });
   if (started.error || !started.data) throw new Error('Fixture night failed.');
   const nightId = (started.data as { nightId: string }).nightId;
-  expect((await user.client.rpc('end_night', { p_night_id: nightId })).error).toBeNull();
+  openMemoryInterval(nightId);
   await login(page, user);
-  await page.goto(`/night/${nightId}/summary`);
+  await page.goto(`/night/${nightId}/photos`);
   await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeEnabled();
   const base64 = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -265,6 +267,10 @@ test('large photos compress in the browser and photos that cannot fit are reject
   expect(saved.data?.byte_size).toBeLessThanOrEqual(MAX_MEMORY_PHOTO_BYTES);
   expect(saved.data?.byte_size).toBeLessThan(source.length);
 
+  // Advance the test fixture to the next invitation.
+  moveMemoryToPreviousInterval(nightId);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeEnabled();
   // Simulate an encoder whose output stays oversized through every attempt.
   await page.evaluate((limit) => {
     HTMLCanvasElement.prototype.toBlob = function (callback, type = 'image/png') {
@@ -288,7 +294,7 @@ test('large photos compress in the browser and photos that cannot fit are reject
   expect(objects.data).toHaveLength(1);
 });
 
-test('a photo save can retry after both upload slots are occupied', async ({ page }) => {
+test('a photo save can retry after all five upload slots are occupied', async ({ page }) => {
   test.skip(!process.env['E2E_SUPABASE_SECRET_KEY'], 'Local backend required.');
   const user = await account();
   const started = await user.client.rpc('start_night_out', {
@@ -301,17 +307,17 @@ test('a photo save can retry after both upload slots are occupied', async ({ pag
   });
   if (started.error || !started.data) throw new Error('Fixture night failed.');
   const nightId = (started.data as { nightId: string }).nightId;
-  expect((await user.client.rpc('end_night', { p_night_id: nightId })).error).toBeNull();
+  openMemoryInterval(nightId);
   await login(page, user);
-  await page.goto(`/night/${nightId}/summary`);
+  await page.goto(`/night/${nightId}/photos`);
   await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeEnabled();
   let saves = 0;
-  let blockSecondSave = true;
-  await page.route(`**/night/${nightId}/summary`, async (route) => {
+  let blockLastSave = true;
+  await page.route(`**/night/${nightId}/photos`, async (route) => {
     const request = route.request();
     if (request.method() === 'POST' && request.postData()?.includes('"byteSize"')) {
       saves++;
-      if (saves >= 2 && blockSecondSave) {
+      if (saves >= 5 && blockLastSave) {
         await route.abort('failed');
         return;
       }
@@ -325,18 +331,29 @@ test('a photo save can retry after both upload slots are occupied', async ({ pag
   await page.getByLabel('Add photos from your night').setInputFiles([
     { name: 'one.png', mimeType: 'image/png', buffer },
     { name: 'two.png', mimeType: 'image/png', buffer },
+    { name: 'three.png', mimeType: 'image/png', buffer },
+    { name: 'four.png', mimeType: 'image/png', buffer },
+    { name: 'five.png', mimeType: 'image/png', buffer },
   ]);
   const retry = page.getByRole('button', { name: 'Retry', exact: true });
-  await expect.poll(() => saves).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => saves).toBeGreaterThanOrEqual(5);
   await expect(retry).toBeVisible();
-  expect(saves).toBeGreaterThanOrEqual(2);
+  expect(saves).toBeGreaterThanOrEqual(5);
   expect(
     (await user.admin.storage.from('night-memories').list(`${nightId}/${user.id}`)).data,
-  ).toHaveLength(2);
-  blockSecondSave = false;
+  ).toHaveLength(5);
+  blockLastSave = false;
   await retry.click();
+  await page.getByText('See all 5 photos').click();
   await expect(
     page.getByRole('img', { name: 'Uploaded by Deletion Test', exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(5);
   await expect(retry).toHaveCount(0);
+  moveMemoryToPreviousInterval(nightId);
+  await page.goto(`/night/${nightId}`);
+  await expect(page.getByRole('link', { name: 'Memories', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add a photo', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Memories', exact: true }).click();
+  await expect(page.getByText('See all 5 photos')).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
 });

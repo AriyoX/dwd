@@ -2,13 +2,13 @@
 
 ## Native tour
 
-The mobile tour is read-only and follows the real screens: Start, Quick Log and Join on
+The mobile tour is read-only and follows the real screens: Start and Join on
 Tonight, the first recap (or empty state) on Entries, notification status on
-Notifications, then Night reminders and Appearance in Settings. It never opens
+Notifications, then Reminder settings and Appearance in Settings. It never opens
 a live night or creates sample product data. Its route/target definitions live in
 `apps/mobile/src/lib/feature-tour.ts`.
 
-Quick Log always has a target on Tonight, including when there is no session. Start explains the Quick Log / Plan a Night choice; Quick Log explains the circle, Chaser, Undo and using planned drinks after linking a night. These steps never start a session or transfer entries.
+Start explains the circle, Chaser, Undo and when to plan a night. Join covers the optional Quick Log review. Group explains host access and granting permission to another member. Resume Quick Log appears on Tonight while a session is active. The tour never starts a session or transfers entries.
 
 `FeatureTourProvider` keeps progress across routes. `TourScreen` owns each page's
 scroll view and target refs; `TourTarget` wraps the actual control with a
@@ -31,7 +31,7 @@ scrolling, delayed/missing measurements, dismissal and constrained card layouts.
 
 ## Web tour
 
-Home includes an explicit Quick Log step before Join. It targets the real entry, which remains visible without a session. The planned-night practice uses the same circular logging controls as live nights.
+Start Tonight introduces Quick Log and Plan a Night. After Start or Join, practice uses the same circular logging control as live nights. Practice totals appear in the tour card as well as on the night screen.
 
 The tour uses the same `NightFrame`, `TonightView`, `DrinkChooser`, `ParticipantCard`,
 `HistoryScreen`, and `SummaryScreen` components as normal app use. It does not render
@@ -79,12 +79,13 @@ so the background save cannot race a step change or throw away prefetched screen
 
 ## Home-screen installation
 
-The app manifest and PNG icons support standalone installation. A dismissible tip
-appears on Home or Account after onboarding and stays hidden during the tour or
-when running as an installed app. Browsers exposing `beforeinstallprompt` receive
-an install button; other browsers receive brief platform-specific instructions.
-The tip makes no claim of offline page availability and introduces no caching of
-authenticated pages.
+The app manifest and PNG icons support standalone installation. Home, History
+and signed-in Quick Log show a setup reminder outside the tour. Dismissing it
+hides it across tabs for 24 hours. Installed apps skip the installation offer
+but still show notification setup if needed. On legacy origins, users move
+their logs first. Browsers exposing `beforeinstallprompt` receive an install
+button. Other browsers get platform-specific instructions. Account → Reminders
+keeps setup, recovery steps, a local delivery test and the inbox available.
 
 ## Verification
 

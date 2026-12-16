@@ -153,9 +153,9 @@ describe('native photo recovery', () => {
     expect(api.rpc).not.toHaveBeenCalled();
   });
   it('does not count a recovered pending upload twice against the photo quota', () => {
-    expect(photoSlots([photo], task.owner, task)).toBe(1);
-    expect(photoSlots([photo], task.owner, { ...task, id: id(4) })).toBe(0);
-    expect(photoSlots([photo], id(9), null)).toBe(2);
+    expect(photoSlots([photo], task.owner, task)).toBe(4);
+    expect(photoSlots([photo], task.owner, { ...task, id: id(4) })).toBe(3);
+    expect(photoSlots([photo], id(9), null)).toBe(5);
   });
   it('pins the original token for both RPC and Storage using the actual SDK', async () => {
     vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');

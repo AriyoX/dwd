@@ -14,7 +14,7 @@ export default defineConfig(
       'supabase/.temp/**',
       'supabase/functions/**',
       'apps/web/public/sw.js',
-      '.tmp/**',
+      '**/.tmp/**',
     ],
   },
   js.configs.recommended,

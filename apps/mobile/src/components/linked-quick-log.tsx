@@ -7,7 +7,6 @@ import {
   quickLinkedMember,
   quickLinkedNight,
   quickMainDrink,
-  quickTotalsLabel,
   availableQuickEntries,
   type QuickSession,
 } from '@dwd/core';
@@ -26,6 +25,7 @@ import { Action, PrimaryButton } from './primary-button';
 import { useQuickLogAds } from './quick-log-ads';
 import { NightActivity } from './night-activity';
 import { QuickNightActivity } from './quick-night-activity';
+import { SessionTally } from './session-tally';
 import { QuickLogControls } from './quick-log-controls';
 
 export function LinkedQuickLog({
@@ -51,6 +51,7 @@ export function LinkedQuickLog({
   const { records, outbox } = useOffline();
   const { online } = useConnectivity();
   const router = useRouter();
+  const openPlan = () => router.push(`/night/${link.nightId}/plan?from=quick-log`);
   const logging = useLogging((remote) => {
     if (remote) void refresh();
   }, snapshot);
@@ -122,7 +123,7 @@ export function LinkedQuickLog({
       );
   }
   return (
-    <Screen hidePermissionReminder contentStyle={{ gap: 16 }} footer={ads} floatingFooter>
+    <Screen hidePermissionReminder contentStyle={{ gap: 16 }} footer={ads}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ ...typography.sectionTitle, flex: 1 }}>Quick Log</Text>
         <Action
@@ -179,49 +180,39 @@ export function LinkedQuickLog({
             <Text style={{ ...typography.sectionTitle, flex: 1 }}>{snapshot.night.title}</Text>
             <Text style={typography.body}>{active ? 'Linked' : 'Ended'}</Text>
           </Action>
-          <Panel style={{ alignItems: 'center', gap: 6 }}>
-            <Text style={{ ...typography.sectionTitle, fontVariant: ['tabular-nums'] }}>
-              {quickTotalsLabel(
-                member.drinkLogs.filter((entry) => !entry.deletedAt).length +
-                  earlier.drink +
-                  counted.filter((entry) => entry.kind === 'alcohol').length,
-                member.waterLogs.filter((entry) => !entry.deletedAt).length +
-                  earlier.chaser +
-                  counted.filter((entry) => entry.kind === 'water').length,
-              )}
-            </Text>
-            <Text style={typography.body}>
-              {finished ? 'Quick Log finished' : 'Your total for this night'}
-            </Text>
-          </Panel>
+          <SessionTally
+            scope="Your total for this night"
+            status={finished ? 'Quick Log finished' : undefined}
+            drinks={
+              member.drinkLogs.filter((entry) => !entry.deletedAt).length +
+              earlier.drink +
+              counted.filter((entry) => entry.kind === 'alcohol').length
+            }
+            chasers={
+              member.waterLogs.filter((entry) => !entry.deletedAt).length +
+              earlier.chaser +
+              counted.filter((entry) => entry.kind === 'water').length
+            }
+          />
           <QuickLogControls
             mainDrink={main}
+            onEditPlan={openPlan}
             label={main ? `Log ${main.label}` : 'Choose a drink'}
             {...(main ? { detail: `${main.volumeMl} ml · ${main.abvPercent}%` } : {})}
             disabled={disabled}
             busy={logging.busy}
-            onLog={() =>
-              main
-                ? void logging.log(member.id, { planItemId: main.id })
-                : router.push(`/night/${link.nightId}/plan`)
-            }
+            onLog={() => (main ? void logging.log(member.id, { planItemId: main.id }) : openPlan())}
             onChaser={() => void logging.log(member.id, 'water')}
             onUndo={() => void undo()}
             onChoose={() =>
-              router.push(
-                `/night/${link.nightId}/${member.planSetupCompletedAt === null ? 'plan' : 'log'}`,
-              )
+              member.planSetupCompletedAt === null
+                ? openPlan()
+                : router.push(`/night/${link.nightId}/log`)
             }
           />
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}
           >
-            <PrimaryButton
-              label="Edit plan"
-              variant="quiet"
-              disabled={disabled}
-              onPress={() => router.push(`/night/${link.nightId}/plan`)}
-            />
             <PrimaryButton
               label="Shared bottles"
               variant="secondary"
@@ -252,7 +243,7 @@ export function LinkedQuickLog({
             timezone={snapshot.night.timezone}
             now={now}
             busy={disabled}
-            canUndo={(actorId) => active && actorId === session?.user.id}
+            canUndo={() => active}
             onUndo={(id, kind) => {
               if (client && session)
                 void action.run(

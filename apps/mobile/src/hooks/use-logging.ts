@@ -49,7 +49,13 @@ export function useLogging(onSaved: (remote?: boolean) => void, snapshot?: Night
     )
       return false;
     const current = () => mounted.current && currentOwner.current === owner && outbox.current();
-    if (!current() || !nightAccess(snapshot, targetMemberId).canLog) return false;
+    const access = nightAccess(snapshot, targetMemberId);
+    if (
+      !current() ||
+      !access.canLog ||
+      (choice !== 'water' && 'customDrink' in choice && !access.canEdit)
+    )
+      return false;
     const problem = bottleLogIssue(snapshot, targetMemberId, choice);
     if (problem) {
       setIssue(problem);

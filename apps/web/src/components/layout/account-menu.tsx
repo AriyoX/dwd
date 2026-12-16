@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  Bell,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -94,6 +95,11 @@ export function AccountMenu({ name }: { name: string }) {
           <Link href="/account">
             <UserRound size={19} aria-hidden="true" />
             <span>Your account</span>
+            <ChevronRight size={15} aria-hidden="true" />
+          </Link>
+          <Link href="/account#notifications">
+            <Bell size={19} aria-hidden="true" />
+            <span>Notifications</span>
             <ChevronRight size={15} aria-hidden="true" />
           </Link>
           <Link href="/feedback">

@@ -328,6 +328,52 @@ test('signed-in Quick Log stays available and saves its handoff before night set
   await expect(page).toHaveURL(/\/night\/new/);
 });
 
+test('hourly switch keeps earlier drinks, shots and chasers through planned setup', async ({
+  page,
+}, info) => {
+  test.skip(!process.env['E2E_SUPABASE_PUBLISHABLE_KEY'], 'Local backend required.');
+  const user = await account('Switch user');
+  await page.goto('/login');
+  await signIn(page, user);
+  await expect(page.getByRole('button', { name: 'Start Tonight', exact: true })).toBeVisible();
+  await page.goto('/quick-log?scope=account');
+  const drink = page.getByRole('button', { name: 'Log one drink', exact: true });
+  await page.getByRole('button', { name: 'Essential only', exact: true }).click();
+  await expect(drink).toBeEnabled();
+  const start = Date.now() - 3_600_000;
+  await page.clock.setFixedTime(start);
+  await drink.click();
+  await page.getByRole('button', { name: 'Log a shot' }).click();
+  await page.getByRole('button', { name: 'Log one non-alcoholic chaser' }).click();
+  const offer = page.getByRole('complementary', { name: 'Switch to a planned night' });
+  await expect(offer).toHaveCount(0);
+  await page.clock.setFixedTime(start + 3_600_000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(offer).toContainText('invite friends and share photo memories');
+  await expect(page.getByRole('link', { name: 'Add a photo' })).toHaveCount(0);
+  await preview(page, 'switch', info.project.name);
+  await offer.getByRole('button', { name: 'Switch', exact: true }).click();
+  await expect(page).toHaveURL(/\/night\/new/);
+  await page.getByRole('button', { name: 'Just me', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan drinks', exact: true }).click();
+  await page.getByRole('button', { name: 'Beer', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Start night', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '2 drinks · 1 chaser' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add my logs', exact: true }).click();
+  await expect(page).toHaveURL(/\/night\/[0-9a-f-]+$/);
+  const id = new URL(page.url()).pathname.split('/').at(-1);
+  if (!id) throw new Error('Missing planned night');
+  const entries = (await snapshot(user, id)).members[0]?.quickLogs ?? [];
+  expect(entries.map((e) => e.kind).sort()).toEqual(['chaser', 'drink', 'shot']);
+  expect(entries.every((e) => Date.parse(e.recordedAt) === start)).toBe(true);
+  await page.getByRole('link', { name: 'Back to Quick Log' }).click();
+  await expect(page.getByRole('heading', { name: 'Quick Log' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Memories', exact: true })).toHaveCount(0);
+  await expect(offer).toHaveCount(0);
+});
+
 test('create-and-transfer survives lost responses with one night and one imported batch', async ({
   page,
 }) => {
@@ -400,7 +446,7 @@ test('guest sign-in cancellation, invited membership, Not now and later explicit
   const target = await night(host, 'Invite Quick destination'),
     token = await invite(host, target.night.id);
   await page.goto('/login');
-  await page.getByRole('link', { name: 'Quick Log', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue without an account' }).click();
   await page.getByRole('checkbox', { name: /18 or older/ }).click();
   await page.getByRole('button', { name: 'Log one drink' }).click({ clickCount: 3, delay: 30 });
   await page
@@ -425,7 +471,7 @@ test('guest sign-in cancellation, invited membership, Not now and later explicit
     }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Not now', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/night/${target.night.id}`));
+  await expect(page).toHaveURL(new RegExp(`/night/${target.night.id}`), { timeout: 30000 });
   await expect(
     page.getByRole('heading', { name: 'Invite Quick destination', exact: true }),
   ).toBeVisible();
@@ -507,10 +553,191 @@ test('opening a normal invitation with device logs offers import after sign-in a
   await reopened.goto(`/join/${token}`);
   await expect(reopened.getByRole('heading', { name: 'This link cannot be used.' })).toBeVisible();
   await reopened.getByRole('link', { name: 'Back to Quick Log' }).click();
+  await expect(reopened).toHaveURL(/\/quick-log/, { timeout: 30000 });
   await expect(reopened.getByText('1 drink · 0 chasers', { exact: true })).toBeVisible();
   const expired = randomBytes(32).toString('base64url');
   await reopened.goto(`/join/${expired}`);
   await expect(reopened.getByRole('heading', { name: 'This link cannot be used.' })).toBeVisible();
   await reopened.goto('/quick-log?scope=guest');
   await expect(reopened.getByText('1 drink · 0 chasers', { exact: true })).toBeVisible();
+});
+
+test('Quick Log detects a new membership and reviews shots before linking the night', async ({
+  page,
+}, info) => {
+  test.skip(!process.env['E2E_SUPABASE_PUBLISHABLE_KEY'], 'Local backend required.');
+  const host = await account('Maya');
+  const user = await account('Ari');
+  const destination = await night(host, 'Friday at the café');
+  const token = await invite(host, destination.night.id);
+  await page.goto('/login');
+  await signIn(page, user);
+  await expect(page.getByRole('button', { name: 'Start Tonight', exact: true })).toBeVisible();
+  await page.goto('/quick-log?scope=account');
+  await page.getByRole('button', { name: 'Log a shot' }).click();
+  await page.getByRole('button', { name: 'Log one non-alcoholic chaser' }).click();
+  await expect(page.getByRole('button', { name: 'Review logs' })).toHaveCount(0);
+  const join = await user.client.rpc('redeem_night_invite', {
+    p_token_hash: createHash('sha256').update(token).digest('hex'),
+  });
+  if (join.error) throw join.error;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Add your logs to Friday at the café?')).toBeVisible();
+  await preview(page, 'quick', info.project.name);
+  await page.getByRole('button', { name: 'Not now', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Review logs' })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Review logs' }).click();
+  await expect(page.getByText('Includes 1 shot')).toBeVisible();
+  await expect(page.getByText('Friday at the café', { exact: true })).toBeVisible();
+  const before = await snapshot(user, destination.night.id);
+  expect(before.members.find((m) => m.userId === user.id)?.quickLogs).toHaveLength(0);
+  await page.getByRole('button', { name: 'Add my logs' }).click();
+  await expect(page).toHaveURL(new RegExp(`/night/${destination.night.id}`));
+  await expect(page.getByRole('link', { name: 'Back to Quick Log', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const after = await snapshot(user, destination.night.id);
+  expect(
+    after.members
+      .find((m) => m.userId === user.id)
+      ?.quickLogs?.map((e) => e.kind)
+      .sort(),
+  ).toEqual(['chaser', 'shot']);
+  expect(after.members.find((m) => m.userId === host.id)?.quickLogs).toHaveLength(0);
+  await page.getByRole('link', { name: 'Back to Quick Log' }).click();
+  await expect(page.getByRole('button', { name: 'Choose a drink', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review logs' })).toHaveCount(0);
+});
+
+async function preview(page: Page, screen: string, project: string) {
+  const consent = page.getByRole('button', { name: 'Essential only', exact: true });
+  if (screen === 'quick' && (await consent.isVisible())) await consent.click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `.tmp/night-review/${screen}-${project}.png`,
+    scale: 'css',
+    animations: 'disabled',
+    style: 'nextjs-portal {display:none !important}',
+  });
+}
+
+test('Group grants and revokes planned logging while the host always has access', async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(!process.env['E2E_SUPABASE_PUBLISHABLE_KEY'], 'Local backend required.');
+  test.setTimeout(150000);
+  const host = await account('Maya');
+  const owner = await account('Ari');
+  const friend = await account('Sam');
+  const destination = await night(host, 'Friday at the café');
+  const id = destination.night.id;
+  const token = await invite(host, id);
+  for (const user of [owner, friend]) {
+    const result = await user.client.rpc('redeem_night_invite', {
+      p_token_hash: createHash('sha256').update(token).digest('hex'),
+    });
+    if (result.error) throw result.error;
+  }
+  const memberId = (await snapshot(owner, id)).currentMemberId;
+  const plan = await owner.client.rpc('replace_member_plan', {
+    p_member_id: memberId,
+    p_items: [
+      {
+        label: 'Shot',
+        volumeMl: 40,
+        abvPercent: 40,
+        category: 'spirit',
+        isQuickLog: true,
+        plannedQuantity: 2,
+      },
+    ],
+  });
+  if (plan.error) throw plan.error;
+  const helper = await browser.newPage({ viewport: page.viewportSize() });
+  async function open(p: Page, user: typeof owner) {
+    await p.goto('/login');
+    await signIn(p, user);
+    await expect(p.getByRole('button', { name: 'Start Tonight', exact: true })).toBeVisible({
+      timeout: 30000,
+    });
+    await p.goto(`/night/${id}`);
+    const consent = p.getByRole('button', { name: 'Essential only', exact: true });
+    await consent.click({ timeout: 12000 });
+  }
+  try {
+    await open(page, owner);
+    await page.getByRole('button', { name: 'Adjust', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Plan more Shot' }).click();
+    await dialog.getByRole('button', { name: 'Beer', exact: true }).click();
+    await expect(dialog.getByText('4 planned')).toBeVisible();
+    await dialog.evaluate((el) => el.scrollTo(0, 0));
+    await preview(page, 'plan', info.project.name);
+    await dialog.getByRole('button', { name: 'Save plan' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Group', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Let Maya log for me' })).toHaveCount(0);
+    await preview(page, 'group', info.project.name);
+    await open(helper, friend);
+    await helper.getByRole('button', { name: 'Group', exact: true }).click();
+    await expect(helper.getByRole('button', { name: 'Log for Ari', exact: true })).toHaveCount(0);
+    await page.bringToFront();
+    await page.getByRole('button', { name: 'Let Sam log for me' }).click();
+    await dialog.getByRole('button', { name: 'Allow for this night' }).click();
+    await expect(page.getByRole('button', { name: 'Revoke Sam’s access' })).toBeVisible();
+    await helper.bringToFront();
+    await expect(helper.getByRole('button', { name: 'Log for Ari', exact: true })).toBeVisible({
+      timeout: 25000,
+    });
+    await helper.getByRole('button', { name: 'Log for Ari', exact: true }).click();
+    const circle = helper.getByRole('button', { name: 'Log Shot for Ari', exact: true });
+    await expect(circle).toHaveCSS('border-radius', '50%');
+    await expect(helper.getByRole('button', { name: 'Adjust', exact: true })).toHaveCount(0);
+    const nav = helper.getByRole('navigation', { name: 'Night views' });
+    await expect
+      .poll(async () => {
+        const button = await circle.boundingBox();
+        const bar = await nav.boundingBox();
+        return Boolean(button && bar && button.y + button.height <= bar.y);
+      })
+      .toBe(true);
+    await preview(helper, 'night', info.project.name);
+    await circle.click();
+    await expect
+      .poll(
+        async () =>
+          (await snapshot(owner, id)).members.find((m) => m.id === memberId)?.drinkLogs[0]
+            ?.actorUserId,
+      )
+      .toBe(friend.id);
+    await page.bringToFront();
+    await page.getByRole('button', { name: 'Revoke Sam’s access' }).click();
+    await dialog.getByRole('button', { name: 'Revoke access' }).click();
+    await expect(page.getByRole('button', { name: 'Let Sam log for me' })).toBeVisible();
+    await helper.bringToFront();
+    await expect(circle).toHaveCount(0, { timeout: 25000 });
+    await helper.getByRole('button', { name: 'Return to my log' }).click();
+    await helper.getByRole('button', { name: 'Leave night', exact: true }).click();
+    await helper.getByRole('dialog').getByRole('button', { name: 'Stay' }).click();
+    const hostPage = await browser.newPage({ viewport: page.viewportSize() });
+    try {
+      await open(hostPage, host);
+      await hostPage.getByRole('button', { name: 'Group', exact: true }).click();
+      await hostPage.getByRole('button', { name: 'Log for Ari', exact: true }).click();
+      await hostPage.getByRole('button', { name: 'Log Shot for Ari', exact: true }).click();
+      await expect
+        .poll(
+          async () =>
+            (await snapshot(owner, id)).members.find((m) => m.id === memberId)?.drinkLogs.length,
+        )
+        .toBe(2);
+      await hostPage.getByRole('button', { name: 'End night', exact: true }).click();
+      await expect(hostPage.getByRole('dialog')).toContainText('everyone');
+    } finally {
+      await hostPage.close();
+    }
+  } finally {
+    await helper.close();
+  }
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, RefreshControl, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { notificationCopy } from '@dwd/core';
 import { acknowledgeNotification, getMyNotificationEvents } from '@dwd/data';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import { LoadingPanel, Notice, Panel, RetryPanel } from '@/components/screen';
@@ -13,7 +14,7 @@ import { useSupabase } from '@/providers/supabase-provider';
 import { useNotifications } from '@/providers/notifications-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { actorClient } from '@/lib/actor-client';
-import { notificationRoute } from '@/lib/native-notifications';
+import { deviceNotificationStatus, notificationRoute } from '@/lib/native-notifications';
 import { withRequestTimeout } from '@/lib/request-timeout';
 
 export default function NotificationsScreen() {
@@ -29,14 +30,6 @@ export default function NotificationsScreen() {
   useEffect(() => {
     if (push.version) void refresh();
   }, [push.version, refresh]);
-  const labels = {
-    ready: 'On',
-    off: 'Off',
-    denied: 'Not allowed',
-    unavailable: 'Unavailable',
-    connecting: 'Turning on…',
-    pending: push.enabled ? 'Waiting to turn on' : 'Waiting to turn off',
-  };
   return (
     <TourScreen
       route="/notifications"
@@ -64,7 +57,7 @@ export default function NotificationsScreen() {
           </View>
           <View style={{ flex: 1, gap: 5 }}>
             <Text style={typography.sectionTitle}>Notifications</Text>
-            <Text style={typography.body}>{labels[push.state]}</Text>
+            <Text style={typography.body}>{deviceNotificationStatus(push)}</Text>
           </View>
         </TourTarget>
         {push.state === 'ready' ? (
@@ -77,7 +70,7 @@ export default function NotificationsScreen() {
           />
         ) : push.state === 'denied' ? (
           <>
-            <Notice message="Allow notifications for DWD in your phone settings." />
+            <Notice message="In your phone settings, select dwd → Notifications → Allow notifications." />
             {push.canAskAgain ? (
               <PrimaryButton
                 label="Try again"
@@ -105,7 +98,7 @@ export default function NotificationsScreen() {
           </>
         ) : (
           <>
-            <Notice message="Get reminders and check-ins when DWD is closed." />
+            <Notice message="Choose Allow to get reminders and check-ins when dwd is closed." />
             <PrimaryButton
               label={
                 push.state === 'unavailable' || push.state === 'pending'
@@ -130,7 +123,7 @@ export default function NotificationsScreen() {
         {push.issue ? <Notice error message={push.issue} /> : null}
         {settingsIssue ? <Notice error message={settingsIssue} /> : null}
         <NavigationRow
-          label="Night reminders"
+          label="Reminder settings"
           icon="options-outline"
           onPress={() => router.push('/reminders')}
         />
@@ -168,85 +161,90 @@ export default function NotificationsScreen() {
         </View>
       ) : (
         <Panel style={{ gap: 0 }}>
-          {query.data.map((event, index) => (
-            <View
-              key={event.id}
-              style={{
-                paddingVertical: 16,
-                gap: 10,
-                borderTopWidth: index ? 0.5 : 0,
-                borderTopColor: colors.border,
-              }}
-            >
-              <Action
-                label={`${event.acknowledgedAt ? '' : 'Unread. '}${event.title}. ${event.body}`}
-                disabled={action.busy}
-                onPress={() => {
-                  if (!client || !session) return;
-                  // Viewing an event must not depend on a successful write.
-                  router.push(notificationRoute(event) as Href);
-                  if (!event.acknowledgedAt)
-                    void action.run(() =>
-                      withRequestTimeout((signal) =>
-                        acknowledgeNotification(
-                          actorClient(client, session.access_token, signal),
-                          event.id,
-                        ),
-                      ),
-                    );
+          {query.data.map((event, index) => {
+            const { title, body } = notificationCopy(event);
+            return (
+              <View
+                key={event.id}
+                style={{
+                  paddingVertical: 16,
+                  gap: 10,
+                  borderTopWidth: index ? 0.5 : 0,
+                  borderTopColor: colors.border,
                 }}
-                style={{ gap: 6 }}
               >
-                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  {!event.acknowledgedAt ? (
-                    <View
-                      style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 4,
-                        backgroundColor: colors.primary,
-                      }}
-                    />
-                  ) : null}
-                  <Text
-                    style={{
-                      ...typography.body,
-                      flex: 1,
-                      color: colors.text,
-                      fontWeight: event.acknowledgedAt ? '400' : '600',
-                    }}
-                  >
-                    {event.title}
-                  </Text>
-                </View>
-                <Text style={typography.body}>{event.body}</Text>
-                <Text style={typography.body}>
-                  {new Date(event.createdAt).toLocaleString([], {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </Text>
-              </Action>
-              {!event.acknowledgedAt ? (
-                <PrimaryButton
-                  label="Mark read"
-                  variant="quiet"
+                <Action
+                  label={[event.acknowledgedAt ? 'Read' : 'Unread', title, body]
+                    .filter(Boolean)
+                    .join('. ')}
                   disabled={action.busy}
                   onPress={() => {
-                    if (client && session)
+                    if (!client || !session) return;
+                    // Viewing an event must not depend on a successful write.
+                    router.push(notificationRoute(event) as Href);
+                    if (!event.acknowledgedAt)
                       void action.run(() =>
-                        acknowledgeNotification(
-                          actorClient(client, session.access_token),
-                          event.id,
+                        withRequestTimeout((signal) =>
+                          acknowledgeNotification(
+                            actorClient(client, session.access_token, signal),
+                            event.id,
+                          ),
                         ),
                       );
                   }}
-                />
-              ) : null}
-            </View>
-          ))}
+                  style={{ gap: 6 }}
+                >
+                  <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                    {!event.acknowledgedAt ? (
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 4,
+                          backgroundColor: colors.primary,
+                        }}
+                      />
+                    ) : null}
+                    <Text
+                      style={{
+                        ...typography.body,
+                        flex: 1,
+                        color: colors.text,
+                        fontWeight: event.acknowledgedAt ? '400' : '600',
+                      }}
+                    >
+                      {title}
+                    </Text>
+                  </View>
+                  {body ? <Text style={typography.body}>{body}</Text> : null}
+                  <Text style={typography.body}>
+                    {new Date(event.createdAt).toLocaleString([], {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </Text>
+                </Action>
+                {!event.acknowledgedAt ? (
+                  <PrimaryButton
+                    label="Mark read"
+                    variant="quiet"
+                    disabled={action.busy}
+                    onPress={() => {
+                      if (client && session)
+                        void action.run(() =>
+                          acknowledgeNotification(
+                            actorClient(client, session.access_token),
+                            event.id,
+                          ),
+                        );
+                    }}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
         </Panel>
       )}
       {query.issue && query.data ? (

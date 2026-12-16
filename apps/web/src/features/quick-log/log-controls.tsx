@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CheckCircle2, GlassWater, Plus, Undo2 } from 'lucide-react';
+import { GlassWater, Plus, Undo2 } from 'lucide-react';
 import type { PlanItemInput } from '@dwd/core';
 import { Button } from '@/components/ui/button';
 import styles from './quick-log.module.css';
@@ -18,6 +18,8 @@ export function QuickLogControls({
   undoDisabled,
   onLog,
   onChaser,
+  hideChaser = false,
+  onShot,
   onUndo,
   onChoose,
   chaserLabel = 'Chaser',
@@ -25,7 +27,9 @@ export function QuickLogControls({
   children,
 }: {
   label: string;
-  accessibleLabel?: string;
+  accessibleLabel?: string | undefined;
+  hideChaser?: boolean;
+  onShot?: () => void;
   detail?: string;
   mainDrink?: Pick<PlanItemInput, 'label' | 'volumeMl' | 'abvPercent'> | undefined;
   onEditMain?: (() => void) | undefined;
@@ -45,9 +49,7 @@ export function QuickLogControls({
       {mainDrink ? (
         <div className={`main-drink ${styles['mainDrink']}`} role="group" aria-label="Main drink">
           <div className={styles['mainDrinkCopy']}>
-            <span className={styles['mainDrinkLabel']}>
-              <CheckCircle2 size={16} aria-hidden="true" /> Main drink
-            </span>
+            <span className="small">Main drink</span>
             <strong>{mainDrink.label}</strong>
             <span className="small">
               {mainDrink.volumeMl} ml · {mainDrink.abvPercent}%
@@ -73,18 +75,35 @@ export function QuickLogControls({
         <span>{label}</span>
       </Button>
       {!mainDrink && detail ? <span className="muted small">{detail}</span> : null}
-      <div className={styles['secondaryActions']} data-tour="drink-options">
-        <Button
-          type="button"
-          variant="secondary"
-          className="button-water"
-          aria-label={chaserLabel}
-          data-fast-log="chaser"
-          disabled={disabled}
-          onClick={onChaser}
-        >
-          <GlassWater size={20} aria-hidden="true" /> Chaser
-        </Button>
+      <div
+        className={styles['secondaryActions']}
+        data-quick-actions={onShot ? '' : undefined}
+        data-tour="drink-options"
+      >
+        {onShot && (
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label="Log a shot"
+            disabled={disabled}
+            onClick={onShot}
+          >
+            <Plus size={18} aria-hidden="true" /> Shot
+          </Button>
+        )}
+        {!hideChaser && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="button-water"
+            aria-label={chaserLabel}
+            data-fast-log="chaser"
+            disabled={disabled}
+            onClick={onChaser}
+          >
+            <GlassWater size={20} aria-hidden="true" /> Chaser
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"

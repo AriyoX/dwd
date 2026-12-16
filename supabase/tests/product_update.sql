@@ -1,6 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select extensions.plan(32);
+create schema if not exists storage;
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(), bucket_id text, name text,
+  owner_id text, metadata jsonb
+);
 
 select extensions.ok(
   (select relrowsecurity from pg_class where oid = 'public.night_photos'::regclass),
@@ -227,7 +232,7 @@ select extensions.throws_ok(
     (select value::text from product_state where key = 'night') || '/61000000-0000-4000-8000-000000000001/65000000-0000-4000-8000-000000000001.jpg',
     'image/jpeg'
   ),
-  '42501', 'Night not found.', 'photo metadata cannot be registered before the night ends'
+  '22023', 'Upload the photo before saving it.', 'active memories require a real upload'
 );
 select public.end_night((select value from product_state where key = 'night')) is not null;
 reset role;

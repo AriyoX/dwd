@@ -1,21 +1,15 @@
 'use client';
 
-import {
-  Bell,
-  ChevronDown,
-  Clock3,
-  ListPlus,
-  LogOut,
-  Pencil,
-  Share2,
-  UserPlus,
-} from 'lucide-react';
+import { Bell, Clock3, ListPlus, LogOut, Pencil, Share2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   calculateEthanolGrams,
   calculatePlanTotal,
+  canUserLogForMember,
+  canGrantLogging,
+  groupRoster,
   isNightAlertRelevant,
   determineNightTimeStatus,
   requiredMemberLogConfirmations,
@@ -49,10 +43,12 @@ import {
   materializePlanDraft,
   type PlanDraftItem,
 } from '@/features/plans/plan-editor';
+import { MemoryPrompt } from '@/features/photos/memory-prompt';
 import { NotificationInbox } from '@/features/notifications/notification-inbox';
 import { sendCheckInAction } from '@/features/notifications/actions';
 import {
   addGuestAction,
+  setLoggingAccessAction,
   endNightAction,
   extendNightAction,
   getNightSnapshotAction,
@@ -180,11 +176,19 @@ function ActiveNightView({
   const currentMember = snapshot.members.find((member) => member.id === snapshot.currentMemberId);
   if (currentMember === undefined) throw new Error('Current membership is missing.');
   const isHost = snapshot.night.hostUserId === snapshot.currentUserId;
-  const loggableMembers = snapshot.members.filter(
-    (member) =>
-      member.leftAt === null &&
-      (member.id === snapshot.currentMemberId || member.managedByUserId === snapshot.currentUserId),
+  const loggableMembers = snapshot.members.filter((targetMember) =>
+    canUserLogForMember({
+      actorUserId: snapshot.currentUserId,
+      actorMembership: currentMember,
+      targetMember,
+      night: snapshot.night,
+    }),
   );
+  const [permission, setPermission] = useState<MemberSnapshot | null>(null);
+  const [permissionError, setPermissionError] = useState('');
+  const canEdit = (member: MemberSnapshot) =>
+    member.id === snapshot.currentMemberId ||
+    (member.memberType === 'guest' && member.managedByUserId === snapshot.currentUserId);
   const [selectedMemberId, setSelectedMemberId] = useState(snapshot.currentMemberId);
   const restoredSelectionFor = useRef<string | null>(null);
   const effectiveSelectedMemberId = loggableMembers.some((member) => member.id === selectedMemberId)
@@ -194,6 +198,7 @@ function ActiveNightView({
     (quickSession
       ? currentMember
       : loggableMembers.find((member) => member.id === effectiveSelectedMemberId)) ?? currentMember;
+  const delegated = !canEdit(selectedMember);
   const invitations = useBottleInvitations(snapshot, selectedMember);
   const mainBottle = snapshot.sharedBottles?.find(
     (bottle) => bottle.id === quickMainDrink(selectedMember)?.sharedBottleId,
@@ -203,15 +208,18 @@ function ActiveNightView({
   const [bottlePlanReturn, setBottlePlanReturn] = useState<MemberSnapshot | null>(null);
   const bottleMember = bottlePlanReturn
     ? (snapshot.members.find((member) => member.id === bottlePlanReturn.id) ?? selectedMember)
-    : selectedMember;
+    : delegated
+      ? currentMember
+      : selectedMember;
   const bottleCount = (snapshot.sharedBottles ?? []).filter(
     (bottle) =>
       !bottle.closedAt &&
-      (bottle.access === 'everyone' || bottle.allowedMemberIds.includes(selectedMember.id)),
+      (bottle.access === 'everyone' || bottle.allowedMemberIds.includes(bottleMember.id)),
   ).length;
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [drinkChooser, setDrinkChooser] = useState<MemberSnapshot | null>(null);
   const [confirmation, setConfirmation] = useState<DrinkDraft | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [planMember, setPlanMember] = useState<MemberSnapshot | null>(
     setupPlanInitially &&
       currentMember.planSetupCompletedAt === null &&
@@ -278,7 +286,10 @@ function ActiveNightView({
     const key = `dwd:selected-member:${snapshot.night.id}`;
     try {
       const stored = localStorage.getItem(key);
-      if (stored && loggableMembers.some((member) => member.id === stored)) {
+      if (
+        stored &&
+        loggableMembers.some((member) => member.id === stored && member.memberType === 'guest')
+      ) {
         queueMicrotask(() => setSelectedMemberId(stored));
       }
     } catch {
@@ -406,6 +417,7 @@ function ActiveNightView({
 
   const timeStatus = determineNightTimeStatus(snapshot.night, now);
   const anotherDialogOpen =
+    permission !== null ||
     bottlesOpen ||
     inviteOpen ||
     drinkChooser !== null ||
@@ -473,6 +485,12 @@ function ActiveNightView({
   }
 
   async function submitDrink(draft: DrinkDraft, acknowledge = false) {
+    if (!loggableMembers.some((member) => member.id === draft.member.id)) {
+      setDrinkChooser(null);
+      setConfirmation(null);
+      setMessage('You can no longer log for this person.');
+      return;
+    }
     if (activityInFlight.current) return;
     activityInFlight.current = true;
     if (acknowledge && draft.pendingKey !== undefined) {
@@ -676,9 +694,7 @@ function ActiveNightView({
     const active = member.planItems.filter((item) => !item.archivedAt);
     const quick = active.find((item) => item.isQuickLog) ?? active[0];
     if (quick === undefined) {
-      setPlanMember(member);
-      setPlanDraft(draftItemsFromPlan(member.planItems));
-      setPlanMode(member.planSetupCompletedAt === null ? 'unselected' : 'water_only');
+      editPlan(member);
       return;
     }
     logPlanned(member, quick.id);
@@ -741,7 +757,8 @@ function ActiveNightView({
       );
       return;
     }
-    const target = explicit ?? latestActivity(member);
+    const target =
+      explicit ?? latestActivity(member, canEdit(member) ? undefined : snapshot.currentUserId);
     if (target === null) {
       setMessage(`Nothing recent to undo for ${member.displayName}.`);
       activityInFlight.current = false;
@@ -765,6 +782,8 @@ function ActiveNightView({
   }
 
   function editPlan(member: MemberSnapshot) {
+    if (!canEdit(member)) return;
+    setPlanError(null);
     setPlanMember(member);
     setPlanDraft(draftItemsFromPlan(member.planItems));
     setPlanMode(
@@ -780,12 +799,12 @@ function ActiveNightView({
     if (planMember === null || planSaveInFlight.current) return;
     const materialized = materializePlanDraft(planMode, planDraft);
     if (!materialized.success) {
-      setMessage(materialized.message);
+      setPlanError(materialized.message);
       return;
     }
     const prospective = validateProspectivePlan(materialized.data, planMember.drinkLogs);
     if (!prospective.valid) {
-      setMessage('Your adjusted plan must cover the drinks already logged.');
+      setPlanError('Your adjusted plan must cover the drinks already logged.');
       return;
     }
     planSaveInFlight.current = true;
@@ -800,9 +819,9 @@ function ActiveNightView({
         setSnapshot(result.data);
         setPlanMember(null);
         setMessage(`${planMember.displayName}: plan saved.`);
-      } else setMessage(result.error);
+      } else setPlanError(result.error);
     } catch {
-      setMessage('This plan could not be saved. Your draft is still here; retry when connected.');
+      setPlanError('Couldn’t save. Your draft is here. Try again when connected.');
     } finally {
       setBusy(false);
       planSaveInFlight.current = false;
@@ -859,6 +878,37 @@ function ActiveNightView({
       );
       setGuestToRemove(null);
     } else setMessage(result.error);
+  }
+
+  async function changePermission(member: MemberSnapshot) {
+    if (busy) return;
+    const allow = !member.canLogForMe;
+    setBusy(true);
+    setPermissionError('');
+    try {
+      const result = await setLoggingAccessAction(snapshot.currentMemberId, member.id, allow);
+      if (!result.ok) {
+        setPermissionError(result.error);
+        return;
+      }
+      setSnapshot(result.data);
+      setPermission(null);
+      setMessage(
+        allow
+          ? `${member.displayName} can now log for you.`
+          : `${member.displayName} can no longer log for you.`,
+      );
+    } catch {
+      setPermissionError('Couldn’t confirm the change. Refresh the group and try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showSegment(next: Segment) {
+    setMessage(null);
+    setSegment(next);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   async function extend() {
@@ -1083,7 +1133,9 @@ function ActiveNightView({
       compact={Boolean(quickSession)}
       snapshot={snapshot}
       segment={segment}
-      onSegment={setSegment}
+      onSegment={showSegment}
+      onFinish={isHost ? () => setEndOpen(true) : () => setLeaveOpen(true)}
+      busy={busy}
       onHelp={() => setEmergencyOpen(true)}
       connection={realtimeStatus}
       remainingText={remainingText}
@@ -1123,16 +1175,34 @@ function ActiveNightView({
           onRemove={(record) => void removePending(record)}
         />
       ) : null}
-      {!quickSession && segment === 'tonight' ? (
+      {!quickSession && segment === 'tonight' && selectedMemberId !== effectiveSelectedMemberId ? (
+        <div className="card stack">
+          <p role="status">You can no longer log for this person.</p>
+          <Button type="button" onClick={() => setSelectedMemberId(snapshot.currentMemberId)}>
+            Return to my log
+          </Button>
+        </div>
+      ) : !quickSession && segment === 'tonight' ? (
         <>
           {loggableMembers.length > 1 ? (
             <ParticipantSwitcher
               members={loggableMembers}
+              selfId={snapshot.currentMemberId}
               selectedId={selectedMember.id}
               onSelect={setSelectedMemberId}
               onAdd={isHost ? () => setGuestOpen(true) : undefined}
             />
           ) : null}
+          {online &&
+            timeStatus === 'active' &&
+            currentMember.leftAt === null &&
+            selectedMember.id === currentMember.id && (
+              <MemoryPrompt
+                key={`${snapshot.currentUserId}:${snapshot.night.id}`}
+                owner={snapshot.currentUserId}
+                nightId={snapshot.night.id}
+              />
+            )}
           <TonightView
             onRefresh={refresh}
             bottle={mainBottle}
@@ -1142,7 +1212,13 @@ function ActiveNightView({
             onDismissAlert={dismissAlert}
             night={snapshot.night}
             now={now}
-            onEditPlan={() => editPlan(selectedMember)}
+            delegated={delegated}
+            people={snapshot.members}
+            canUndo={Boolean(
+              latestActivity(selectedMember, delegated ? snapshot.currentUserId : undefined) ||
+              optimisticLogs.some((record) => record.nightMemberId === selectedMember.id),
+            )}
+            {...(!delegated ? { onEditPlan: () => editPlan(selectedMember) } : {})}
             busy={busy}
             onQuick={() => quickLog(selectedMember)}
             onChoose={() => setDrinkChooser(selectedMember)}
@@ -1157,86 +1233,115 @@ function ActiveNightView({
               <UserPlus aria-hidden="true" size={18} /> Add person
             </Button>
           ) : null}
-          <BottleLauncher
-            count={bottleCount}
-            onClick={() => {
-              setMessage(null);
-              setBottlePlanReturn(null);
-              setBottlesOpen(true);
-            }}
-          />
-          <QuickNightReturnLink
-            accountId={snapshot.currentUserId}
-            nightId={snapshot.night.id}
-            memberId={snapshot.currentMemberId}
-          />
+          {!delegated && (
+            <BottleLauncher
+              count={bottleCount}
+              onClick={() => {
+                setMessage(null);
+                setBottlePlanReturn(null);
+                setBottlesOpen(true);
+              }}
+            />
+          )}
+          {selectedMember.id === snapshot.currentMemberId && (
+            <QuickNightReturnLink
+              accountId={snapshot.currentUserId}
+              nightId={snapshot.night.id}
+              memberId={snapshot.currentMemberId}
+            />
+          )}
         </>
       ) : null}
 
       {!quickSession && segment === 'group' ? (
         <section className="stack">
+          <header className="row-between">
+            <h2>Your people</h2>
+            <span className="pill">
+              {snapshot.members.filter((person) => !person.leftAt).length} here
+            </span>
+          </header>
+          {isHost && (
+            <div className="row">
+              <Button type="button" full onClick={() => setInviteOpen(true)}>
+                <Share2 size={18} aria-hidden="true" /> Invite someone
+              </Button>
+              <Button type="button" full variant="secondary" onClick={() => setGuestOpen(true)}>
+                <UserPlus size={18} aria-hidden="true" /> Add person
+              </Button>
+            </div>
+          )}
+          <p className="muted small">
+            The host can log for everyone. You can also let a friend log your planned drinks and
+            chasers for this night.
+          </p>
+          <div className="group-roster">
+            {groupRoster(snapshot).map((member) => {
+              const managed =
+                member.memberType === 'guest' && member.managedByUserId === snapshot.currentUserId;
+              return (
+                <ParticipantCard
+                  onRefresh={refresh}
+                  key={member.id}
+                  member={member}
+                  isSelf={member.userId === snapshot.currentUserId}
+                  onSelectLogger={
+                    member.id !== currentMember.id && loggableMembers.includes(member)
+                      ? () => {
+                          setSelectedMemberId(member.id);
+                          showSegment('tonight');
+                        }
+                      : undefined
+                  }
+                  onPermission={
+                    canGrantLogging(snapshot, member)
+                      ? () => {
+                          setPermissionError('');
+                          setPermission(member);
+                        }
+                      : undefined
+                  }
+                  alerts={visibleAlerts(member)}
+                  onDismissAlert={dismissAlert}
+                  managed={managed}
+                  busy={busy}
+                  onQuick={() => quickLog(member)}
+                  onChoose={() => setDrinkChooser(member)}
+                  onWater={() => void logWater(member)}
+                  onUndo={() => void undo(member)}
+                  onEditPlan={() => editPlan(member)}
+                  onRemove={() => setGuestToRemove(member)}
+                  pendingLogs={optimisticLogs.filter(
+                    (record) => record.nightMemberId === member.id,
+                  )}
+                  canCheckIn={
+                    member.userId !== snapshot.currentUserId &&
+                    member.managedByUserId !== snapshot.currentUserId &&
+                    member.leftAt === null
+                  }
+                  checkInLabel={member.memberType === 'guest' ? 'Ask host to check in' : 'Check in'}
+                  checkInState={checkInStates[member.id] ?? 'idle'}
+                  onCheckIn={() => void checkIn(member)}
+                />
+              );
+            })}
+          </div>
           <BottleLauncher
             count={bottleCount}
             onClick={() => {
-              setMessage(null);
               setBottlePlanReturn(null);
               setBottlesOpen(true);
             }}
           />
-          <header>
-            <h2>Your people</h2>
-          </header>
-          {snapshot.members.map((member) => {
-            const managed =
-              member.memberType === 'guest' && member.managedByUserId === snapshot.currentUserId;
-            return (
-              <ParticipantCard
-                onRefresh={refresh}
-                key={member.id}
-                member={member}
-                isSelf={member.userId === snapshot.currentUserId}
-                alerts={visibleAlerts(member)}
-                onDismissAlert={dismissAlert}
-                managed={managed}
-                busy={busy}
-                onQuick={() => quickLog(member)}
-                onChoose={() => setDrinkChooser(member)}
-                onWater={() => void logWater(member)}
-                onUndo={() => void undo(member)}
-                onEditPlan={() => editPlan(member)}
-                onRemove={() => setGuestToRemove(member)}
-                pendingLogs={optimisticLogs.filter((record) => record.nightMemberId === member.id)}
-                canCheckIn={
-                  member.userId !== snapshot.currentUserId &&
-                  member.managedByUserId !== snapshot.currentUserId &&
-                  member.leftAt === null
-                }
-                checkInLabel={member.memberType === 'guest' ? 'Ask host to check in' : 'Check in'}
-                checkInState={checkInStates[member.id] ?? 'idle'}
-                onCheckIn={() => void checkIn(member)}
-              />
-            );
-          })}
         </section>
       ) : null}
 
       {!quickSession && segment === 'more' ? (
         <section className="stack">
-          <header>
-            <h2>Night controls</h2>
-            <p className="muted small">Catch up for {selectedMember.displayName}</p>
-          </header>
-          {isHost && (
-            <p className="muted small">
-              Invite someone to log their own drinks, or choose Track for someone to log for them.
-            </p>
-          )}
+          <h2>Night controls</h2>
           <Card className="action-list">
             <button type="button" onClick={() => editPlan(currentMember)}>
               <Pencil aria-hidden="true" /> Adjust my plan
-            </button>
-            <button type="button" onClick={() => editPlan(currentMember)}>
-              <ChevronDown aria-hidden="true" /> Adjust my main drink
             </button>
             {isHost ? (
               <button type="button" onClick={() => setInviteOpen(true)}>
@@ -1248,9 +1353,14 @@ function ActiveNightView({
                 <UserPlus aria-hidden="true" /> Add person
               </button>
             ) : null}
-            <button type="button" onClick={() => setCatchUpOpen(true)}>
-              <ListPlus aria-hidden="true" /> Catch up
-            </button>
+            {!delegated && (
+              <button type="button" onClick={() => setCatchUpOpen(true)}>
+                <ListPlus aria-hidden="true" />{' '}
+                {selectedMember.id === currentMember.id
+                  ? 'Catch up'
+                  : `Catch up for ${selectedMember.displayName}`}
+              </button>
+            )}
             {isHost ? (
               <button type="button" disabled={busy} onClick={() => void extend()}>
                 <Clock3 aria-hidden="true" /> Extend by 30 minutes
@@ -1319,14 +1429,18 @@ function ActiveNightView({
       )}
 
       <DrinkChooser
-        member={snapshot.members.find((member) => member.id === drinkChooser?.id) ?? null}
+        member={loggableMembers.find((member) => member.id === drinkChooser?.id) ?? null}
         busy={busy}
         onClose={() => setDrinkChooser(null)}
         onPlanned={(member, id) => logPlanned(member, id)}
-        onEditPlan={(member) => {
-          setDrinkChooser(null);
-          editPlan(member);
-        }}
+        {...(drinkChooser && canEdit(drinkChooser)
+          ? {
+              onEditPlan: (member: MemberSnapshot) => {
+                setDrinkChooser(null);
+                editPlan(member);
+              },
+            }
+          : {})}
       />
       <ConfirmationDialog
         draft={confirmation}
@@ -1342,7 +1456,7 @@ function ActiveNightView({
             planMember &&
             JSON.stringify(planDraft) !== JSON.stringify(draftItemsFromPlan(planMember.planItems))
           ) {
-            setMessage('Save your plan changes first, then choose a bottle.');
+            setPlanError('Save your plan changes first, then choose a bottle.');
             return;
           }
           setMessage(null);
@@ -1351,10 +1465,17 @@ function ActiveNightView({
           setBottlesOpen(true);
         }}
         member={planMember}
+        issue={planError}
         items={planDraft}
-        setItems={setPlanDraft}
+        setItems={(next) => {
+          setPlanError(null);
+          setPlanDraft(next);
+        }}
         mode={planMode}
-        setMode={setPlanMode}
+        setMode={(next) => {
+          setPlanError(null);
+          setPlanMode(next);
+        }}
         busy={busy}
         onClose={() => {
           if (!busy) setPlanMember(null);
@@ -1414,7 +1535,7 @@ function ActiveNightView({
           }}
         />
       )}
-      {invitations.next && !anotherDialogOpen && !overdueOpen && !busy && online && (
+      {!delegated && invitations.next && !anotherDialogOpen && !overdueOpen && !busy && online && (
         <BottleJoinPrompt
           key={`${selectedMember.id}:${invitations.next.id}`}
           bottle={invitations.next}
@@ -1471,6 +1592,48 @@ function ActiveNightView({
           void catchUp(drinks, chasers, minutesAgo, new Date())
         }
       />
+      {permission && (
+        <Dialog
+          open
+          title={
+            permission.canLogForMe
+              ? `Stop ${permission.displayName} logging for you?`
+              : `Let ${permission.displayName} log for you?`
+          }
+          description={
+            permission.canLogForMe
+              ? 'Their earlier entries stay in your log.'
+              : 'They can add drinks from your plan and chasers for this night. You can revoke access in Group.'
+          }
+          onClose={() => {
+            if (!busy) setPermission(null);
+          }}
+        >
+          {permissionError && (
+            <p role="alert" className="error-box">
+              {permissionError}
+            </p>
+          )}
+          <Button
+            type="button"
+            full
+            variant={permission.canLogForMe ? 'danger' : 'primary'}
+            disabled={busy}
+            onClick={() => void changePermission(permission)}
+          >
+            {permission.canLogForMe ? 'Revoke access' : 'Allow for this night'}
+          </Button>
+          <Button
+            type="button"
+            full
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setPermission(null)}
+          >
+            Cancel
+          </Button>
+        </Dialog>
+      )}
       <GuestRemovalDialog
         guest={guestToRemove}
         busy={busy}
@@ -1529,11 +1692,16 @@ function ActiveNightView({
       <Dialog
         open={leaveOpen}
         title="Leave this night?"
-        description="Your entries stay in the group’s record. Use an active invitation to rejoin."
+        description="Your saved entries stay in the group’s record. Logging permissions expire. Use an active invitation to rejoin."
         onClose={() => {
           if (!busy) setLeaveOpen(false);
         }}
       >
+        {optimisticLogs.length > 0 && (
+          <p className="warning-box">
+            Unsaved entries may be lost if you leave. Review them in Manage first.
+          </p>
+        )}
         <div className="row">
           <Button
             type="button"
@@ -1642,7 +1810,7 @@ function ConfirmationDialog({
       onClose={onClose}
     >
       {warnings.includes('plan_exceeded') ? (
-        <div className="warning-box">This is beyond the plan you set earlier.</div>
+        <div className="warning-box">This is beyond the plan for {draft?.member.displayName}.</div>
       ) : null}
       {warnings.includes('after_end') ? (
         <div className="warning-box">Your planned night has ended.</div>
@@ -1667,6 +1835,7 @@ function ConfirmationDialog({
 }
 
 function PlanDialog({
+  issue,
   onBottles,
   member,
   items,
@@ -1677,6 +1846,7 @@ function PlanDialog({
   onClose,
   onSave,
 }: {
+  issue: string | null;
   onBottles: () => void;
   member: MemberSnapshot | null;
   items: PlanDraftItem[];
@@ -1694,13 +1864,25 @@ function PlanDialog({
       description="Changes apply to future entries."
       onClose={onClose}
     >
+      <PlanEditor items={items} mode={mode} onModeChange={setMode} onChange={setItems} />
       <Button type="button" variant="secondary" full disabled={busy} onClick={onBottles}>
         Choose a shared bottle
       </Button>
-      <PlanEditor items={items} mode={mode} onModeChange={setMode} onChange={setItems} />
-      <Button type="button" full disabled={busy} onClick={onSave}>
-        {busy ? 'Saving…' : 'Save plan'}
-      </Button>
+      <div className="plan-save">
+        {issue && (
+          <p role="alert" className="warning-box">
+            {issue}
+          </p>
+        )}
+        <Button
+          type="button"
+          full
+          disabled={busy || mode === 'unselected' || (mode === 'drinks' && !items.length)}
+          onClick={onSave}
+        >
+          {busy ? 'Saving…' : 'Save plan'}
+        </Button>
+      </div>
     </Dialog>
   );
 }
@@ -1943,18 +2125,22 @@ function OverdueDialog({
   );
 }
 
-function latestActivity(member: MemberSnapshot): UndoTarget | null {
+function latestActivity(member: MemberSnapshot, actor?: string): UndoTarget | null {
   const entries: Array<{ id: string; kind: ActivityKind; createdAt: string }> = [
-    ...member.drinkLogs.map((log) => ({
-      id: log.id,
-      kind: 'alcohol' as const,
-      createdAt: log.createdAt,
-    })),
-    ...member.waterLogs.map((log) => ({
-      id: log.id,
-      kind: 'water' as const,
-      createdAt: log.createdAt,
-    })),
+    ...member.drinkLogs
+      .filter((log) => !log.deletedAt && (!actor || log.actorUserId === actor))
+      .map((log) => ({
+        id: log.id,
+        kind: 'alcohol' as const,
+        createdAt: log.createdAt,
+      })),
+    ...member.waterLogs
+      .filter((log) => !log.deletedAt && (!actor || log.actorUserId === actor))
+      .map((log) => ({
+        id: log.id,
+        kind: 'water' as const,
+        createdAt: log.createdAt,
+      })),
   ];
   const latest = entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
   return latest === undefined
@@ -1966,7 +2152,7 @@ function formatRemaining(endsAt: string, now: Date): string {
   const minutes = Math.max(0, Math.ceil((Date.parse(endsAt) - now.getTime()) / 60_000));
   if (minutes < 60) return `${minutes} min remaining`;
   const hours = Math.floor(minutes / 60);
-  return `${hours} h ${minutes % 60} min remaining`;
+  return `${hours}h${minutes % 60 ? ` ${minutes % 60}m` : ''} left`;
 }
 
 function pendingStatusLabel(status: PendingDrinkLog['status']): string {

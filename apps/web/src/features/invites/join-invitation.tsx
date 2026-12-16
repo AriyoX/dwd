@@ -78,6 +78,9 @@ export function JoinInvitation({
               {error}
             </div>
           )}
+          <p className="muted small">
+            The group can see your entries. The host can log planned drinks and chasers for you.
+          </p>
           <Button type="button" full disabled={pending} onClick={() => void redeem()}>
             {pending ? 'Joining…' : 'Join this night'}
           </Button>

@@ -14,11 +14,10 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { Compass } from 'lucide-react';
-import type { NightSnapshot } from '@dwd/core';
+import { quickTotalsLabel, type NightSnapshot } from '@dwd/core';
 import { createTourNight } from './sample-state';
 import { canChangeTourInPlace, normalReturnPath, stepAtLocation, tourSteps } from './steps';
 import { CoachMark } from './coach-mark';
-import { InstallHint } from '@/features/install/install-hint';
 
 interface TourSession {
   returnTo: string;
@@ -274,18 +273,25 @@ export function TourProvider({
     step?.follow && pathname === new URL(step.follow.route, 'https://tour.invalid').pathname
       ? step.follow
       : undefined;
+  const practiceMember =
+    step?.id === 'log' || step?.id === 'choices'
+      ? sample?.members.find((member) => member.id === sample.currentMemberId)
+      : undefined;
   const waiting = destination !== null && destination !== location;
   return (
     <TourContext.Provider
       value={{ ready: initialized, active: session !== null, sample, setSample, start, goTo }}
     >
       {children}
-      <InstallHint enabled={initialized && session === null && pathname === '/home'} />
       {session && (
         <CoachMark
           key={follow?.route ?? step?.route ?? 'opening'}
           step={step}
           screen={follow ?? step}
+          practiceCount={
+            practiceMember &&
+            quickTotalsLabel(practiceMember.drinkLogs.length, practiceMember.waterLogs.length)
+          }
           index={stepIndex}
           waiting={waiting}
           onClose={() => finish()}

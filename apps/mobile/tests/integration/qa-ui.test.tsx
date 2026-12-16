@@ -316,7 +316,19 @@ describe('custom drink editor', () => {
     await press('Edit House wine');
     await press('Cancel');
     expect(runtime.editing).toHaveBeenLastCalledWith(false);
-    expect(text()).toContain('Add another drink');
+    expect(text()).toContain('Add to plan');
+    await press('Shot');
+    await press('Shot');
+    expect(text()).toContain('Add to plan · 3 planned');
+    expect(
+      native('Text').filter((node) => node.props['accessibilityLabel'] === '2 planned'),
+    ).toHaveLength(1);
+    await press('Plan fewer Shot');
+    expect(text()).toContain('Add to plan · 2 planned');
+    expect(
+      native('Text').filter((node) => node.props['accessibilityLabel'] === '1 planned'),
+    ).toHaveLength(2);
+    expect(text()).toContain('House wine');
   });
 });
 

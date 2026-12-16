@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Droplets, Moon, Wine } from 'lucide-react';
 import { formatNightDateTime, type FinishedNight } from '@dwd/core';
 import { Wordmark } from '@/components/layout/wordmark';
 import { Card } from '@/components/ui/card';
+import { InstallHint } from '@/features/install/install-hint';
 
 export interface HistoryResult {
   nights: FinishedNight[];
@@ -44,6 +45,7 @@ export function HistoryScreen({
           </div>
         </header>
         {sample && <span className="pill">Tour practice</span>}
+        {!sample ? <InstallHint /> : null}
         {!sample ? (
           <Link href="/quick-log/history?scope=account" className="button button-secondary">
             Quick Log history
@@ -69,70 +71,81 @@ export function HistoryScreen({
             ) : (
               <div className="history-list">
                 {result.nights.map((night, index) => (
-                  <Link
-                    data-tour={index === 0 ? 'history-entry' : undefined}
-                    className="history-card"
-                    key={night.id}
-                    href={
-                      sample ? '/night/tour/summary?tour=history' : `/night/${night.id}/summary`
-                    }
-                  >
-                    <div className="history-date" aria-hidden="true">
-                      <span>
-                        {new Date(night.startsAt).toLocaleDateString('en', {
-                          month: 'short',
-                          timeZone: night.timezone || 'UTC',
-                        })}
-                      </span>
-                      <strong>
-                        {new Date(night.startsAt).toLocaleDateString('en', {
-                          day: '2-digit',
-                          timeZone: night.timezone || 'UTC',
-                        })}
-                      </strong>
-                    </div>
-                    <div className="history-card-content">
-                      <span className="history-card-meta">
-                        {night.role === 'host' ? 'You hosted' : 'With friends'}{' '}
-                        <span aria-hidden="true">·</span>{' '}
-                        {new Date(night.startsAt).toLocaleDateString('en', {
-                          month: 'long',
-                          year: 'numeric',
-                          timeZone: night.timezone || 'UTC',
-                        })}
-                      </span>
-                      <strong>{night.title}</strong>
-                      {(night.quickDrinkCount ?? 0) +
-                        (night.quickShotCount ?? 0) +
-                        (night.quickChaserCount ?? 0) >
-                      0 ? (
-                        <span className="muted small">
-                          Quick Log ·{' '}
-                          {quickTotalsLabel(
-                            (night.quickDrinkCount ?? 0) + (night.quickShotCount ?? 0),
-                            night.quickChaserCount ?? 0,
-                          )}
-                        </span>
-                      ) : null}
-                      <span className="visually-hidden">
-                        Ended {formatNightDateTime(night.endedAt, night.timezone)}
-                      </span>
-                      <span className="history-counts">
+                  <div key={night.id} className="history-entry">
+                    <Link
+                      data-tour={index === 0 ? 'history-entry' : undefined}
+                      className="history-card"
+                      href={
+                        sample ? '/night/tour/summary?tour=history' : `/night/${night.id}/summary`
+                      }
+                    >
+                      <div className="history-date" aria-hidden="true">
                         <span>
-                          <Wine size={15} aria-hidden="true" /> {night.alcoholCount}{' '}
-                          {night.alcoholCount === 1 ? 'drink' : 'drinks'}
+                          {new Date(night.startsAt).toLocaleDateString('en', {
+                            month: 'short',
+                            timeZone: night.timezone || 'UTC',
+                          })}
                         </span>
-                        <span>
-                          <Droplets size={15} aria-hidden="true" /> {night.waterCount}{' '}
-                          {night.waterCount === 1 ? 'chaser' : 'chasers'}
+                        <strong>
+                          {new Date(night.startsAt).toLocaleDateString('en', {
+                            day: '2-digit',
+                            timeZone: night.timezone || 'UTC',
+                          })}
+                        </strong>
+                      </div>
+                      <div className="history-card-content">
+                        <span className="history-card-meta">
+                          {night.role === 'host' ? 'You hosted' : 'With friends'}{' '}
+                          <span aria-hidden="true">·</span>{' '}
+                          {new Date(night.startsAt).toLocaleDateString('en', {
+                            month: 'long',
+                            year: 'numeric',
+                            timeZone: night.timezone || 'UTC',
+                          })}
                         </span>
+                        <strong>{night.title}</strong>
+                        {(night.quickDrinkCount ?? 0) +
+                          (night.quickShotCount ?? 0) +
+                          (night.quickChaserCount ?? 0) >
+                        0 ? (
+                          <span className="muted small">
+                            Quick Log ·{' '}
+                            {quickTotalsLabel(
+                              (night.quickDrinkCount ?? 0) + (night.quickShotCount ?? 0),
+                              night.quickChaserCount ?? 0,
+                            )}
+                          </span>
+                        ) : null}
+                        <span className="visually-hidden">
+                          Ended {formatNightDateTime(night.endedAt, night.timezone)}
+                        </span>
+                        <span className="history-counts">
+                          <span>
+                            <Wine size={15} aria-hidden="true" /> {night.alcoholCount}{' '}
+                            {night.alcoholCount === 1 ? 'drink' : 'drinks'}
+                          </span>
+                          <span>
+                            <Droplets size={15} aria-hidden="true" /> {night.waterCount}{' '}
+                            {night.waterCount === 1 ? 'chaser' : 'chasers'}
+                          </span>
+                        </span>
+                      </div>
+                      <span className="history-open">
+                        <ArrowUpRight size={23} aria-hidden="true" />
+                        <span className="visually-hidden">View recap</span>
                       </span>
-                    </div>
-                    <span className="history-open">
-                      <ArrowUpRight size={23} aria-hidden="true" />
-                      <span className="visually-hidden">View recap</span>
-                    </span>
-                  </Link>
+                    </Link>
+                    {!sample && (
+                      <Link
+                        prefetch={false}
+                        className="button button-ghost"
+                        href={`/night/${night.id}/photos`}
+                        aria-label={`Memories from ${night.title}`}
+                      >
+                        Memories
+                      </Link>
+                    )}
+                  </div>
                 ))}
               </div>
             )}

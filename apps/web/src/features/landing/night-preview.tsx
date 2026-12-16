@@ -1,14 +1,14 @@
 'use client';
 
-import { Droplets, Plus, RotateCcw, Wine } from 'lucide-react';
 import { useCookiePreferences } from '@/features/privacy/cookie-preferences';
+import { QuickLogControls } from '@/features/quick-log/log-controls';
 import styles from './landing.module.css';
 
 type Entry = 'drink' | 'chaser';
 
 // This illustrative demo is separate from actual logs; persistence requires cookie opt-in.
 export function NightPreview() {
-  const { demo: entries, updateDemo, optional, previewLayout } = useCookiePreferences();
+  const { ready, demo: entries, updateDemo, optional, previewLayout } = useCookiePreferences();
   const drinks = entries.filter((entry) => entry === 'drink').length;
   const chasers = entries.length - drinks;
 
@@ -18,76 +18,37 @@ export function NightPreview() {
 
   return (
     <div className={styles['previewStage']} data-preview-layout={previewLayout}>
-      <div className={styles['coaster']} aria-hidden="true">
-        <span>
-          GOOD
-          <br />
-          COMPANY
-        </span>
-        <span>ALWAYS.</span>
-      </div>
       <section className={styles['receipt']} aria-label="Interactive drink log preview">
         <header className={styles['receiptHeader']}>
-          <span className={styles['receiptBrand']}>dwd.</span>
-          <span>
-            PREVIEW
-            <br />
-            NO. 001
-          </span>
+          <h3>Try Quick Log</h3>
+          <span>Demo</span>
         </header>
-        <div className={styles['receiptTitle']}>
-          <h2>Tonight, so far.</h2>
-          <span>YOUR PERSONAL COUNT</span>
-        </div>
         <dl className={styles['counts']} aria-live="polite" aria-atomic="true">
           <div>
-            <dt>
-              <Wine size={17} aria-hidden="true" /> Drinks
-            </dt>
+            <dt>Drinks</dt>
             <dd>{String(drinks).padStart(2, '0')}</dd>
           </div>
           <div>
-            <dt>
-              <Droplets size={17} aria-hidden="true" /> Chasers
-            </dt>
+            <dt>Chasers</dt>
             <dd>{String(chasers).padStart(2, '0')}</dd>
           </div>
         </dl>
-        <div className={styles['previewControls']}>
-          <button
-            type="button"
-            aria-label="Add a drink to the preview"
-            onClick={() => add('drink')}
-          >
-            Drink <Plus size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Add a chaser to the preview"
-            onClick={() => add('chaser')}
-          >
-            Chaser <Plus size={16} aria-hidden="true" />
-          </button>
-        </div>
-        <div className={styles['receiptBottom']}>
-          <span>
-            {optional ? 'Demo remembered in this browser.' : 'Try a tap. Demo resets on reload.'}
-          </span>
-          <button
-            type="button"
-            onClick={() => updateDemo(entries.slice(0, -1))}
-            disabled={entries.length === 0}
-            aria-label="Undo last preview entry"
-          >
-            <RotateCcw size={14} aria-hidden="true" /> Undo
-          </button>
-        </div>
+        <QuickLogControls
+          label="Log drink"
+          accessibleLabel="Add a drink to the preview"
+          chaserLabel="Add a chaser to the preview"
+          undoLabel="Undo last preview entry"
+          disabled={!ready}
+          canUndo={entries.length > 0}
+          onLog={() => add('drink')}
+          onChaser={() => add('chaser')}
+          onUndo={() => updateDemo(entries.slice(0, -1))}
+        />
+        <p className={styles['receiptBottom']}>
+          {optional ? 'Demo saved in this browser.' : 'Demo resets on reload.'}
+        </p>
         <div className={styles['receiptRule']} aria-hidden="true" />
-        <p className={styles['receiptFootnote']}>A count, never a competition.</p>
       </section>
-      <span className={styles['stageCaption']} aria-hidden="true">
-        A SMALL RECORD OF A GOOD NIGHT.
-      </span>
     </div>
   );
 }

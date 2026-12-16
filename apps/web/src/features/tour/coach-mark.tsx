@@ -17,6 +17,7 @@ interface Geometry {
 export function CoachMark({
   step,
   screen,
+  practiceCount,
   index,
   waiting,
   onClose,
@@ -26,6 +27,7 @@ export function CoachMark({
 }: {
   step: TourStep | undefined;
   screen: TourScreen | undefined;
+  practiceCount: string | undefined;
   index: number;
   waiting: boolean;
   onClose: () => void;
@@ -290,6 +292,7 @@ export function CoachMark({
           />
           <div
             className="tour-spotlight"
+            data-target={screen?.target}
             style={{ ...geometry.target, pointerEvents: step?.interactive ? 'none' : 'auto' }}
             aria-hidden="true"
           />
@@ -323,15 +326,15 @@ export function CoachMark({
           <X size={20} aria-hidden="true" />
         </button>
         <p className="muted small">
-          App tour · {index + 1} of {tourSteps.length}
+          Step {index + 1} of {tourSteps.length}
         </p>
         <h2 id={titleId}>{step?.title}</h2>
         <p id={descriptionId}>{screen?.description}</p>
-        <div className="tour-progress" aria-label={`Step ${index + 1} of ${tourSteps.length}`}>
-          {tourSteps.map((item, i) => (
-            <span key={item.id} className={i === index ? 'active' : ''} />
-          ))}
-        </div>
+        {practiceCount && (
+          <p role="status" className="tour-count">
+            {practiceCount}
+          </p>
+        )}
         <div className="tour-actions">
           <button type="button" className="button button-ghost" onClick={onClose}>
             {finalStep ? 'Maybe later' : 'Skip tour'}

@@ -94,14 +94,9 @@ test('unrecognized consent removes stale optional cookies and asks again', async
   );
 });
 
-test('homepage store buttons clearly indicate that the apps are not yet available', async ({
-  page,
-}) => {
+test('homepage states mobile app availability and links to cookie details', async ({ page }) => {
   await page.goto('/');
-  await expect(
-    page.getByRole('button', { name: 'Available soon on the App Store' }),
-  ).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Available soon on Google Play' })).toBeDisabled();
+  await expect(page.getByText('Coming soon to the App Store and Google Play.')).toBeVisible();
   await page.getByRole('link', { name: 'Cookie details', exact: true }).click();
   await expect(page).toHaveURL(/\/privacy#browser-storage$/);
   await expect(page.getByRole('heading', { name: 'Website cookies', exact: true })).toBeVisible();

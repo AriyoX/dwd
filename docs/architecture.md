@@ -55,7 +55,7 @@ Preview is a tightly constrained anonymous RPC returning the night title, host d
 
 ## Ownership model
 
-An account membership represents its user. That user alone versions its plan and logs or corrects its activity. Hosting a night adds control over shared lifecycle and host-managed guests, not over other account participants.
+Account members control their own plans. During an active night, the host can log a joined member’s planned drinks and chasers. Other members need that person’s explicit, revocable permission in Group. Each entry retains the actor and the recipient. The recipient can correct their entries, and helpers can undo their own entries while authorized. Guest management stays separate.
 
 A managed guest has no account user ID and must point to the night host through `managed_by_user_id`. The host acts as that guest’s sole manager. This is intentionally different from delegated account access: other account participants remain read-only observers of the guest card.
 

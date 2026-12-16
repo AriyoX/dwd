@@ -35,9 +35,9 @@ import {
   pushPreferenceKey,
   pushRegistrationKey,
   pushProjectId,
+  type PushState,
 } from '@/lib/native-notifications';
 
-type PushState = 'off' | 'ready' | 'denied' | 'unavailable' | 'connecting' | 'pending';
 type Value = {
   state: PushState;
   busy: boolean;

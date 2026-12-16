@@ -7,6 +7,7 @@ import type { NativePendingLog } from '@/lib/offline-logging';
 import NightScreen from '../../app/night/[nightId]/index';
 
 const runtime = vi.hoisted(() => ({
+  memory: { active: true, uploaded: 0, promptAt: null as string | null },
   snapshot: null as NightSnapshot | null,
   push: vi.fn(),
   log: vi.fn(),
@@ -15,6 +16,9 @@ const runtime = vi.hoisted(() => ({
   removePending: vi.fn(),
   removeSaved: vi.fn(),
   client: null as unknown,
+}));
+vi.mock('@/hooks/use-account-query', () => ({
+  useAccountQuery: () => ({ data: runtime.memory, refresh: vi.fn() }),
 }));
 vi.mock('@dwd/data', async (original) => ({
   ...(await original<Record<string, unknown>>()),
@@ -160,6 +164,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   runtime.snapshot = fixture();
+  runtime.memory = { active: true, uploaded: 0, promptAt: null };
   runtime.records = [];
   runtime.client = null;
 });
@@ -174,6 +179,21 @@ async function mount() {
 }
 
 describe('active night controls', () => {
+  it('offers the current interval once, then stops at five while the album stays available', async () => {
+    runtime.memory.promptAt = '2026-10-07T18:00:00Z';
+    await mount();
+    await press('Not now');
+    expect(button('Add a photo')).toBeUndefined();
+    runtime.memory.promptAt = '2026-10-07T19:00:00Z';
+    await act(() => root.update(createElement(NightScreen)));
+    await press('Add a photo');
+    expect(runtime.push).toHaveBeenCalledWith('/night/night/photos');
+    runtime.memory.uploaded = 5;
+    await act(() => root.update(createElement(NightScreen)));
+    expect(button('Add a photo')).toBeUndefined();
+    await press('Memories');
+    expect(runtime.push).toHaveBeenLastCalledWith('/night/night/photos');
+  });
   it('logs the planned drink from the circle and retains other night actions', async () => {
     await mount();
     expect(native('Entries')).toHaveLength(1);
@@ -191,8 +211,12 @@ describe('active night controls', () => {
       pathname: '/night/night/bottles',
       params: { memberId: 'member' },
     });
-    expect(button('Edit plan')).toBeUndefined();
-    await press('Night options');
+    await press('Edit plan');
+    expect(runtime.push).toHaveBeenLastCalledWith({
+      pathname: '/night/night/plan',
+      params: { memberId: 'member' },
+    });
+    await press('Manage');
     expect(button('Edit plan')).toBeDefined();
     expect(button('Add missed entries')).toBeDefined();
   });
@@ -203,6 +227,37 @@ describe('active night controls', () => {
     expect(runtime.log).toHaveBeenCalledWith('guest', 'water');
     await press('Log Shot');
     expect(runtime.log).toHaveBeenLastCalledWith('guest', { planItemId: 'shot' });
+  });
+  it('requires a grant for another account and stops logging when access ends', async () => {
+    const state = runtime.snapshot;
+    const me = state?.members[0];
+    if (!state || !me) throw new Error('Missing fixture');
+    state.night.hostUserId = 'host';
+    me.role = 'member';
+    const friend = {
+      ...me,
+      id: 'friend',
+      userId: 'friend-id',
+      displayName: 'Joelle',
+      loggingGrantedToMe: false,
+    };
+    state.members = [me, friend];
+    await mount();
+    expect(button('Joelle')).toBeUndefined();
+    friend.loggingGrantedToMe = true;
+    await act(() => root.update(createElement(NightScreen)));
+    await press('Joelle');
+    expect(button('Edit plan')).toBeUndefined();
+    expect(button('Shared bottles')).toBeUndefined();
+    await press('Log Shot for Joelle');
+    expect(runtime.log).toHaveBeenCalledWith('friend', { planItemId: 'shot' });
+    friend.loggingGrantedToMe = false;
+    await act(() => root.update(createElement(NightScreen)));
+    expect(button('Log Shot for Joelle')).toBeUndefined();
+    expect(button('Log Shot')).toBeUndefined();
+    await press('Return to my log');
+    await press('Log Shot');
+    expect(runtime.log).toHaveBeenLastCalledWith('member', { planItemId: 'shot' });
   });
   it('skips an archived main drink and opens setup when a plan is missing', async () => {
     const member = runtime.snapshot?.members[0];

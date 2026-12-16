@@ -4,6 +4,8 @@
 }
 .header > :first-child {
   padding-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .header h1 {
   font-size: clamp(1.5rem, 5vw, 2rem);
@@ -11,10 +13,7 @@
 }
 :global(.personal-card.stack-lg).card {
   padding: 16px;
-  gap: 16px;
-}
-.context {
-  padding: 8px 12px;
+  gap: 12px;
 }
 .context :global(.avatar) {
   width: 36px;
@@ -23,4 +22,119 @@
 .context h2 {
   font-size: 1.125rem;
   line-height: 1.3;
+}
+.totals {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.summary {
+  font-size: clamp(1.35rem, 5vw, 1.85rem);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  display: grid;
+  gap: 4px;
+}
+.header :global(.wordmark) {
+  width: 76px;
+  height: 38px;
+}
+.header :global(.button) {
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.memberActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.memberActions:empty {
+  display: none;
+}
+.memberActions > button {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.addPerson {
+  min-width: max-content;
+}
+.breakdown {
+  text-align: center;
+}
+.context {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.context > :global(.row) {
+  min-width: 0;
+}
+.context :global(.avatar) {
+  flex-shrink: 0;
+  background: var(--primary-soft);
+  color: var(--action);
+}
+:global(.personal-card) .context {
+  background: transparent;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+:global(.personal-card) .summary {
+  font-weight: 600;
+}
+.title h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.65rem, 5vw, 2.125rem);
+  letter-spacing: -0.04em;
+}
+@media (min-width: 700px) {
+  .title {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+@media (max-height: 800px) {
+  :global(.active-night-shell) .header {
+    gap: 6px;
+  }
+  .header > :first-child {
+    padding-bottom: 0;
+  }
+  .header :global(.wordmark) {
+    width: 64px;
+    height: 32px;
+  }
+  .title {
+    gap: 0;
+  }
+  :global(.personal-card.stack-lg).card {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  :global(.personal-card) .context {
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+  .context :global(.avatar) {
+    display: none;
+  }
+  .context :global(.row) > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+  .context h2 {
+    font-size: 1rem;
+  }
 }

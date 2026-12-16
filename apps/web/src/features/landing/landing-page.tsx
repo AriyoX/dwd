@@ -1,5 +1,6 @@
-﻿import Link from 'next/link';
-import { ArrowDown, ArrowRight, Play, Plus, Smartphone } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight, Camera, GlassWater, Plus, Users } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '@/components/layout/public-layout';
 import { QuickLogSuggestion } from '@/features/quick-log/suggestion';
 import { EventCard } from '@/features/events/event-card';
@@ -26,7 +27,7 @@ const questions = [
   {
     question: 'Can dwd tell me if I can drive?',
     answer:
-      'No. A drink count cannot determine sobriety or driving safety. Arrange a safe way home; never use dwd to decide whether to drive.',
+      'No. A drink count cannot determine sobriety or driving safety. Arrange a safe way home. Never use dwd to decide whether to drive.',
   },
 ];
 
@@ -35,106 +36,79 @@ export function LandingPage() {
     <div className={publicStyles['page']}>
       <PublicHeader />
       <main id="main-content" className={styles['landing']}>
-        <section className={styles['hero']} aria-labelledby="landing-heading">
-          <div className={styles['heroCopy']}>
-            <span className={styles['productType']}>The drink log for your night out</span>
-            <h1 id="landing-heading">
-              Your night.
-              <br />
-              <em>Your own </em>
-              <br />
-              <em>pace.</em>
-            </h1>
-            <p className={styles['intro']}>
-              Keep count of drinks and chasers, plan a night with your mates, and keep the memories.
-            </p>
-            <div className={styles['heroActions']}>
-              <Link className="button button-primary" href="/signup">
-                Get started <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link className={styles['guestLink']} href="/quick-log?scope=guest">
-                Log now <ArrowRight size={17} aria-hidden="true" />
-                <span>No account needed</span>
+        <div id="landing-intro">
+          <section className={styles['hero']} aria-labelledby="landing-heading">
+            <div className={styles['heroCopy']}>
+              <h1 id="landing-heading">
+                Your night.
+                <br />
+                <em>Your own pace.</em>
+              </h1>
+              <p className={styles['intro']}>
+                Log drinks and chasers without an account. Sign up to plan nights and share photos
+                with friends.
+              </p>
+              <div className={styles['heroActions']}>
+                <Link className="button button-primary" href="/quick-log?scope=guest">
+                  Log now <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                <Link className={styles['signupLink']} href="/signup">
+                  Get started
+                </Link>
+              </div>
+              <p className={styles['storeNote']}>Coming soon to the App Store and Google Play.</p>
+            </div>
+            <div className={styles['heroPhoto']}>
+              <Image
+                src="/dwd/cafe-table.webp"
+                alt="A ruby hibiscus drink and lime water on a café table."
+                fill
+                preload
+                sizes="(max-width: 700px) 92vw, (max-width: 1280px) 46vw, 580px"
+              />
+            </div>
+          </section>
+          <section id="how-it-works" className={styles['howSection']} aria-labelledby="how-heading">
+            <div>
+              <h2 id="how-heading">How it works</h2>
+              <ul className={styles['steps']}>
+                <li>
+                  <GlassWater aria-hidden="true" />
+                  <div>
+                    <h3>Quick Log</h3>
+                    <p>
+                      Tap the circle for a drink or Chaser for water, juice or soda. Undo reverses
+                      the last tap.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <Users aria-hidden="true" />
+                  <div>
+                    <h3>Shared nights</h3>
+                    <p>Invite friends with a link. Everyone keeps their own count.</p>
+                  </div>
+                </li>
+                <li>
+                  <Camera aria-hidden="true" />
+                  <div>
+                    <h3>History</h3>
+                    <p>Open a past night to see your entries and the group’s photos.</p>
+                  </div>
+                </li>
+              </ul>
+              <Link className={styles['inlineLink']} href="/signup">
+                Plan a night <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
-            <div className={styles['storeButtons']} aria-label="Mobile apps">
-              <button type="button" disabled aria-label="Available soon on the App Store">
-                <Smartphone size={23} aria-hidden="true" />
-                <span>
-                  <small>Available soon on</small>
-                  <strong>App Store</strong>
-                </span>
-              </button>
-              <button type="button" disabled aria-label="Available soon on Google Play">
-                <Play size={23} aria-hidden="true" />
-                <span>
-                  <small>Available soon on</small>
-                  <strong>Google Play</strong>
-                </span>
-              </button>
-            </div>
-            <a className={styles['exploreLink']} href="#how-it-works">
-              Take a look around <ArrowDown size={15} aria-hidden="true" />
-            </a>
-          </div>
-          <NightPreview />
-        </section>
-        <section id="how-it-works" className={styles['howSection']} aria-labelledby="how-heading">
-          <div className={styles['sectionIntro']}>
-            <span className={styles['sectionNumber']} aria-hidden="true">
-              01 / THE PLAN
-            </span>
-            <h2 id="how-heading">
-              A little less admin.
-              <br />
-              <em>A little more night.</em>
-            </h2>
-            <Link className={styles['inlineLink']} href="/signup">
-              Plan a night <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
-          <ol className={styles['steps']}>
-            <li>
-              <span className={styles['stepNumber']} aria-hidden="true">
-                01
-              </span>
-              <div>
-                <h3>Keep your own count.</h3>
-                <p>Tap to log a drink or a chaser. Undo a tap whenever you need to.</p>
-              </div>
-            </li>
-            <li>
-              <span className={styles['stepNumber']} aria-hidden="true">
-                02
-              </span>
-              <div>
-                <h3>Bring your mates.</h3>
-                <p>Start a shared night and send an invite. Everyone keeps their own log.</p>
-              </div>
-            </li>
-            <li>
-              <span className={styles['stepNumber']} aria-hidden="true">
-                03
-              </span>
-              <div>
-                <h3>Keep the memories.</h3>
-                <p>Come back to your night’s history and shared photos with an account.</p>
-              </div>
-            </li>
-          </ol>
-        </section>
+            <NightPreview />
+          </section>
+        </div>
         <section className={styles['eventsSection']} aria-labelledby="landing-events">
           <div className={styles['eventHeading']}>
-            <div>
-              <span className={styles['sectionNumber']} aria-hidden="true">
-                02 / THE CAMERA ROLL
-              </span>
-              <h2 id="landing-events">
-                You had to <em>be there.</em>
-              </h2>
-            </div>
+            <h2 id="landing-events">Event photos</h2>
             <Link className={styles['inlineLink']} href="/events">
-              All events <ArrowRight size={18} aria-hidden="true" />
+              All events <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
           <EventCard />
@@ -144,17 +118,10 @@ export function LandingPage() {
           className={styles['questionsSection']}
           aria-labelledby="questions-heading"
         >
-          <div className={styles['sectionIntro']}>
-            <span className={styles['sectionNumber']} aria-hidden="true">
-              03 / BEFORE YOU GO
-            </span>
-            <h2 id="questions-heading">
-              A few
-              <br />
-              <em>good questions.</em>
-            </h2>
+          <div>
+            <h2 id="questions-heading">Questions</h2>
             <Link className={styles['inlineLink']} href="/support">
-              Get in touch <ArrowRight size={17} aria-hidden="true" />
+              Contact support <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles['questions']}>
@@ -169,22 +136,9 @@ export function LandingPage() {
             ))}
           </div>
         </section>
-        <section className={styles['closing']} aria-labelledby="closing-heading">
-          <h2 id="closing-heading">
-            Good company.
-            <br />
-            <em>Your kind of night.</em>
-          </h2>
-          <Link className="button" href="/signup">
-            Create an account <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          <span className={styles['closingMark']} aria-hidden="true">
-            dwd.
-          </span>
-        </section>
       </main>
       <PublicFooter />
-      <QuickLogSuggestion />
+      <QuickLogSuggestion afterId="landing-intro" />
     </div>
   );
 }

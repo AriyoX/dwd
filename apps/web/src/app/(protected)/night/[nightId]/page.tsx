@@ -38,7 +38,7 @@ export default async function ActiveNightPage({
       initialSnapshot={snapshot}
       openBottlesInitially={query['bottles'] === '1'}
       openInviteInitially={query['invite'] === '1'}
-      setupPlanInitially={query['setup'] === '1' || currentMember.planSetupCompletedAt === null}
+      setupPlanInitially={query['setup'] === '1'}
       fastInitially={query['fast'] === 'drink' || query['fast'] === 'chaser' ? query['fast'] : null}
       initialNotificationPreferences={notificationPreferences}
     />

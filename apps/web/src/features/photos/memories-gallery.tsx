@@ -9,7 +9,13 @@ import { deleteNightPhotoAction, getNightPhotosAction, registerNightPhotoAction 
 import { prepareImage, type PreparedImage } from './image-upload';
 import { PHOTO_INPUT_ACCEPT } from './decode-photo';
 import { PhotoCollection, type VisiblePhoto } from './photo-collection';
-import { MAX_PHOTOS_PER_PERSON_PER_NIGHT } from '@dwd/core';
+import { memoryPrompt } from '@dwd/contracts';
+import { setNightPhotoReaction } from '@dwd/data';
+import {
+  MAX_PHOTOS_PER_PERSON_PER_NIGHT,
+  type NightMemoryStatus,
+  type MemoryReaction,
+} from '@dwd/core';
 
 interface UploadTask {
   id: string;
@@ -28,6 +34,8 @@ export function MemoriesGallery({
   currentUserId: string;
 }) {
   const [photos, setPhotos] = useState<VisiblePhoto[]>([]);
+  const [status, setStatus] = useState<NightMemoryStatus | null>(null);
+  const [reacting, setReacting] = useState(false);
   const [tasks, setTasks] = useState<UploadTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,24 +45,36 @@ export function MemoriesGallery({
   const input = useRef<HTMLInputElement>(null);
   const uploadInFlight = useRef(false);
   const ownPhotos = photos.filter((photo) => photo.uploadedByUserId === currentUserId);
+  const canUpload = memoryPrompt(status, currentUserId, nightId)?.visible(() => localStorage);
   const remaining = Math.max(
     0,
     MAX_PHOTOS_PER_PERSON_PER_NIGHT -
-      ownPhotos.length -
+      (status?.uploaded ?? 0) -
       tasks.filter((task) => !ownPhotos.some((photo) => photo.id === task.id)).length,
   );
 
+  const revision = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++revision.current;
     try {
       const result = await getNightPhotosAction(nightId);
+      if (request !== revision.current) return;
       if (result.ok) {
+        setStatus(result.status);
         setPhotos(result.photos);
         setError(null);
-      } else setError(result.error);
+      } else {
+        setStatus(null);
+        setPhotos([]);
+        setError(result.error);
+      }
     } catch {
+      if (request !== revision.current) return;
+      setStatus(null);
+      setPhotos([]);
       setError('Memories could not load. Retry when connected.');
     } finally {
-      setLoading(false);
+      if (request === revision.current) setLoading(false);
     }
   }, [nightId]);
 
@@ -182,11 +202,9 @@ export function MemoriesGallery({
   }
 
   async function choose(files: FileList | null) {
-    if (!files || uploadInFlight.current || loading) return;
+    if (!canUpload || !files || uploadInFlight.current || loading) return;
     if (files.length > remaining) {
-      setError(
-        `You can save up to 2 photos per night. You have ${remaining} ${remaining === 1 ? 'slot' : 'slots'} left.`,
-      );
+      setError(`You have ${remaining} ${remaining === 1 ? 'slot' : 'slots'} left.`);
       if (input.current) input.current.value = '';
       return;
     }
@@ -244,6 +262,19 @@ export function MemoriesGallery({
     }
   }
 
+  async function react(photoId: string, reaction: MemoryReaction | null) {
+    if (reacting) return;
+    setReacting(true);
+    try {
+      await setNightPhotoReaction(createBrowserSupabaseClient(), nightId, photoId, reaction);
+      await refresh();
+    } catch {
+      setError('Couldn’t save your reaction. Refresh and try again.');
+    } finally {
+      setReacting(false);
+    }
+  }
+
   async function remove(photo: VisiblePhoto) {
     setDeleting(photo.id);
     try {
@@ -251,6 +282,7 @@ export function MemoriesGallery({
       if (!result.ok) setError(result.error);
       else {
         setPhotos((items) => items.filter((item) => item.id !== photo.id));
+        await refresh();
       }
     } catch {
       setError('Photo could not be deleted. Retry when connected.');
@@ -266,32 +298,39 @@ export function MemoriesGallery({
     >
       <div className="row-between memories-header">
         <div>
-          <h2 id="memories-title" className="section-title">
-            <Camera size={20} aria-hidden="true" /> Photos &amp; memories{' '}
+          <h1 id="memories-title" className="section-title">
+            <Camera size={20} aria-hidden="true" /> Memories{' '}
             {photos.length > 0 && <span className="pill">{photos.length}</span>}
-          </h2>
+          </h1>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={loading || remaining === 0 || tasks.some((task) => task.state !== 'failed')}
-          onClick={() => input.current?.click()}
-        >
-          <Plus size={18} aria-hidden="true" /> Add photos
-        </Button>
-        <input
-          ref={input}
-          className="visually-hidden"
-          type="file"
-          aria-label="Add photos from your night"
-          accept={PHOTO_INPUT_ACCEPT}
-          multiple
-          onChange={(event) => void choose(event.target.files)}
-        />
+        {canUpload && remaining > 0 && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={loading || remaining === 0 || tasks.some((task) => task.state !== 'failed')}
+              onClick={() => input.current?.click()}
+            >
+              <Plus size={18} aria-hidden="true" /> Add photos
+            </Button>
+            <input
+              ref={input}
+              className="visually-hidden"
+              type="file"
+              aria-label="Add photos from your night"
+              accept={PHOTO_INPUT_ACCEPT}
+              multiple
+              onChange={(event) => void choose(event.target.files)}
+            />
+          </>
+        )}
       </div>
-      <p className="muted small">
-        Up to 2 photos per person per night · 5 MB each · {ownPhotos.length}/2 saved
-      </p>
+      {canUpload && (
+        <p className="muted small">
+          {status?.uploaded}/{MAX_PHOTOS_PER_PERSON_PER_NIGHT} uploaded · 5 MB each. Everyone in
+          this night can see approved photos.
+        </p>
+      )}
       {tasks.length > 0 ? (
         <div className="stack" aria-live="polite">
           {tasks.map((task) => (
@@ -316,9 +355,11 @@ export function MemoriesGallery({
               {task.error ? <p className="error-box small">{task.error}</p> : null}
               {task.state === 'failed' ? (
                 <div className="row">
-                  <Button type="button" variant="secondary" onClick={() => void retry(task)}>
-                    <RefreshCw size={17} aria-hidden="true" /> Retry
-                  </Button>
+                  {status?.active && (
+                    <Button type="button" variant="secondary" onClick={() => void retry(task)}>
+                      <RefreshCw size={17} aria-hidden="true" /> Retry
+                    </Button>
+                  )}
                   <Button type="button" variant="ghost" onClick={() => void discard(task)}>
                     Remove upload
                   </Button>
@@ -342,14 +383,11 @@ export function MemoriesGallery({
         <p className="muted memory-loading" role="status">
           Loading photos…
         </p>
-      ) : photos.length === 0 ? (
+      ) : !status ? null : photos.length === 0 ? (
         <div className="memory-empty">
           <Camera size={28} aria-hidden="true" />
           <div>
             <strong>No photos yet</strong>
-            <p className="muted small">
-              Add a few favourites. Everyone from the night can see them.
-            </p>
           </div>
         </div>
       ) : (
@@ -357,6 +395,8 @@ export function MemoriesGallery({
           photos={photos}
           currentUserId={currentUserId}
           deleting={deleting}
+          onReact={status.active ? react : undefined}
+          reacting={reacting}
           onView={setViewingId}
           onDelete={(photo) => void remove(photo)}
         />

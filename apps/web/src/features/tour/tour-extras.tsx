@@ -1,6 +1,7 @@
 'use client';
 
 import { Camera, Plus, Users, Wine } from 'lucide-react';
+import { MAX_PHOTOS_PER_PERSON_PER_NIGHT, MAX_MEMORY_PHOTO_BYTES } from '@dwd/core';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -108,14 +109,19 @@ export function TourPhotos() {
           multiple
           onChange={(event) => {
             setError(null);
-            const chosen = [...(event.target.files ?? [])].slice(0, 12);
+            const chosen = [...(event.target.files ?? [])];
+            if (photos.length + chosen.length > MAX_PHOTOS_PER_PERSON_PER_NIGHT) {
+              setError(`Choose up to ${MAX_PHOTOS_PER_PERSON_PER_NIGHT} photos per night.`);
+              event.target.value = '';
+              return;
+            }
             const valid = chosen.filter(
               (file) =>
                 ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) &&
-                file.size <= 10 * 1024 * 1024,
+                file.size <= MAX_MEMORY_PHOTO_BYTES,
             );
             if (valid.length !== chosen.length)
-              setError('Try a JPG, PNG or WebP photo under 10 MB.');
+              setError('Try a JPG, PNG or WebP photo up to 5 MB.');
             const next = valid.map((file): VisiblePhoto => {
               const url = URL.createObjectURL(file);
               urls.current.add(url);

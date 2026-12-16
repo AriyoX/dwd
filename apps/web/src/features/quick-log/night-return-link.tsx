@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { quickScope, quickSessionForNight } from '@dwd/core';
+import { quickScope, quickSessionForNight, quickTransferSource } from '@dwd/core';
 import { browserQuickStore } from './local';
 
 export function QuickNightReturnLink({
@@ -14,7 +14,7 @@ export function QuickNightReturnLink({
   nightId: string;
   memberId: string;
 }) {
-  const [href, setHref] = useState<string | null>(null);
+  const [link, setLink] = useState<{ href: string; label: string } | null>(null);
   useEffect(() => {
     const own = browserQuickStore(quickScope(accountId));
     const guest = browserQuickStore('guest');
@@ -29,10 +29,25 @@ export function QuickNightReturnLink({
         nightId,
         memberId,
       );
-      setHref(
-        session
-          ? `/quick-log?scope=${session.scope === 'guest' ? 'guest' : 'account'}&sessionId=${session.id}`
-          : null,
+      const candidate = quickTransferSource(
+        [own.getSnapshot(), guest.getSnapshot()].filter((s) => !s.blocked).map((s) => s.record),
+        accountId,
+        nightId,
+        Date.now(),
+      );
+      const source = candidate ?? session;
+      if (!source) {
+        setLink(null);
+        return;
+      }
+      const query = `scope=${source.scope === 'guest' ? 'guest' : 'account'}&sessionId=${source.id}`;
+      setLink(
+        candidate
+          ? {
+              href: `/quick-log/add?${query}&nightId=${nightId}`,
+              label: 'Add entries from Quick Log',
+            }
+          : { href: `/quick-log?${query}`, label: 'Back to Quick Log' },
       );
     }
     queueMicrotask(update);
@@ -43,9 +58,9 @@ export function QuickNightReturnLink({
       offGuest();
     };
   }, [accountId, nightId, memberId]);
-  return href ? (
-    <Link replace className="button button-ghost" href={href}>
-      Back to Quick Log
+  return link ? (
+    <Link replace className="button button-ghost" href={link.href}>
+      {link.label}
     </Link>
   ) : null;
 }

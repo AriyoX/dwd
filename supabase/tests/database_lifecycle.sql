@@ -245,7 +245,7 @@ with forbidden as (
     false
   ) value
 )
-select extensions.is(value ->> 'code', 'permission_denied', 'host cannot log for another account') from forbidden;
+select extensions.is(value ->> 'code', 'permission_denied', 'host cannot log unplanned custom drinks for another account') from forbidden;
 
 with guest_log as (
   select public.log_drink(

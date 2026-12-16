@@ -141,7 +141,7 @@ describe('tour targets on real screens', () => {
     expect(root?.root.findByProps({ route: '/account' })).toBeDefined();
     expect(targetIds()).toEqual(['reminders', 'settings']);
     expect(
-      root?.root.findByProps({ id: 'reminders' }).findAllByProps({ label: 'Night reminders' }),
+      root?.root.findByProps({ id: 'reminders' }).findAllByProps({ label: 'Reminder settings' }),
     ).toHaveLength(1);
     expect(
       root?.root

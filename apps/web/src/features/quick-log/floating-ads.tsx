@@ -16,14 +16,14 @@ export function QuickLogAds() {
     const observer = new ResizeObserver(([entry]) => {
       if (entry)
         shell?.style.setProperty(
-          '--quick-ad-height',
+          '--quick-banner-height',
           `${entry.target.getBoundingClientRect().height + 12}px`,
         );
     });
     observer.observe(dock.current);
     return () => {
       observer.disconnect();
-      shell?.style.removeProperty('--quick-ad-height');
+      shell?.style.removeProperty('--quick-banner-height');
     };
   }, [hidden]);
   if (hidden) return null;

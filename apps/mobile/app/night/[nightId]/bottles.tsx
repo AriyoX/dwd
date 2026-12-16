@@ -78,7 +78,7 @@ export default function BottlesScreen() {
         ) : (
           <LoadingPanel />
         )
-      ) : !access?.canLog || !access.member ? (
+      ) : !access?.canEdit || !access.member ? (
         <Notice message="You cannot manage bottles for this person or the night has ended." />
       ) : (
         <BottleShelf
@@ -513,7 +513,7 @@ function CreateBottle({
   }, [action.busy, onBusy]);
   const update = (patch: Partial<BottleDraft>) => setDraft((old) => ({ ...old, ...patch }));
   async function save() {
-    if (!client || !session || !nightAccess(snapshot, member.id).canLog) return;
+    if (!client || !session || !nightAccess(snapshot, member.id).canEdit) return;
     if (online === false) {
       setIssue('Connect to the internet to share a bottle.');
       return;

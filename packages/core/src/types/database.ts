@@ -904,6 +904,7 @@ export type Database = {
       };
       notification_preferences: {
         Row: {
+          daily_timezone: string | null;
           direct_checkins_enabled: boolean;
           group_attention_enabled: boolean;
           periodic_interval_minutes: number;
@@ -915,6 +916,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          daily_timezone?: string | null;
           direct_checkins_enabled?: boolean;
           group_attention_enabled?: boolean;
           periodic_interval_minutes?: number;
@@ -926,6 +928,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          daily_timezone?: string | null;
           direct_checkins_enabled?: boolean;
           group_attention_enabled?: boolean;
           periodic_interval_minutes?: number;
@@ -1333,8 +1336,14 @@ export type Database = {
       get_invite_preview: { Args: { p_token_hash: string }; Returns: Json };
       get_my_notification_events: { Args: { p_limit?: number }; Returns: Json };
       get_night_photos: { Args: { p_night_id: string }; Returns: Json };
+      get_night_memory_status: { Args: { p_night_id: string }; Returns: Json };
+      set_night_photo_reaction: {
+        Args: { p_night_id: string; p_photo_id: string; p_reaction: string | null };
+        Returns: undefined;
+      };
       get_night_snapshot: { Args: { p_night_id: string }; Returns: Json };
       get_notification_preferences: { Args: never; Returns: Json };
+      set_daily_reminder: { Args: { p_timezone: string | null }; Returns: Json };
       leave_night: { Args: { p_night_id: string }; Returns: Json };
       log_drink: {
         Args: {
@@ -1388,6 +1397,10 @@ export type Database = {
           p_expiration_time?: string;
           p_p256dh: string;
         };
+        Returns: Json;
+      };
+      set_night_log_permission: {
+        Args: { p_owner_id: string; p_logger_id: string; p_allow: boolean };
         Returns: Json;
       };
       remove_managed_guest: { Args: { p_member_id: string }; Returns: Json };

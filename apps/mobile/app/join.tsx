@@ -161,6 +161,10 @@ function JoinForm({ linkedToken }: { linkedToken: string | undefined }) {
                       timeZone: preview.timezone,
                     })}
                   </Text>
+                  <Text style={typography.body}>
+                    The group can see your entries. The host can log planned drinks and chasers for
+                    you.
+                  </Text>
                   <PrimaryButton label="Join night" busy={busy} onPress={() => void join()} />
                 </>
               ) : (

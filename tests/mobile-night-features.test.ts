@@ -123,7 +123,7 @@ describe('native managed guests and group permissions', () => {
     next.members.push({ ...guest, id: id(5) });
     expect(addedManagedGuest(next, previousIds, 'Jo')).toBeUndefined();
   });
-  it('allows the active host to manage their guests, while account users keep ownership of their plans and logs', () => {
+  it('lets hosts log for joined accounts without granting guest management or plan editing', () => {
     const night = snapshot();
     expect(nightAccess(night).canAddGuest).toBe(true);
     expect(nightAccess(night, id(3))).toMatchObject({
@@ -135,7 +135,7 @@ describe('native managed guests and group permissions', () => {
     expect(nightAccess(night, id(2))).toMatchObject({
       canEdit: false,
       canManage: false,
-      canLog: false,
+      canLog: true,
       canCheckIn: true,
     });
     take(night.members, 2).managedByUserId = id(99);

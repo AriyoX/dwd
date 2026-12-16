@@ -91,7 +91,7 @@ export async function getNotificationPreferences(
 
 export async function updateNotificationPreferences(
   client: SupabaseClient<Database>,
-  preferences: NotificationPreferences,
+  preferences: Omit<NotificationPreferences, 'dailyTimezone'>,
 ): Promise<NotificationPreferences> {
   const { data, error } = await client.rpc('update_notification_preferences', {
     p_group_attention_enabled: preferences.groupAttentionEnabled,
@@ -101,6 +101,14 @@ export async function updateNotificationPreferences(
     p_periodic_water_enabled: preferences.periodicWaterEnabled,
     p_periodic_interval_minutes: preferences.periodicIntervalMinutes,
   });
+  return unwrapRpc<NotificationPreferences>(data, error);
+}
+
+export async function setDailyReminder(
+  client: SupabaseClient<Database>,
+  timezone: string | null,
+): Promise<NotificationPreferences> {
+  const { data, error } = await client.rpc('set_daily_reminder', { p_timezone: timezone });
   return unwrapRpc<NotificationPreferences>(data, error);
 }
 

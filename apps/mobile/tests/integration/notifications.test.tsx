@@ -333,6 +333,16 @@ describe('native permission and token lifecycle', () => {
       shouldShowList: false,
     });
   });
+  it('opens the owned daily check-in in Quick Log and marks it read', async () => {
+    runtime.events.mockResolvedValue([
+      { id: eventId, nightId: null, eventType: 'daily_checkin', deepLink: '/quick-log' },
+    ]);
+    runtime.last = response();
+    await mount();
+    expect(runtime.router.push).toHaveBeenCalledWith('/quick-log');
+    expect(runtime.acknowledge).toHaveBeenCalledWith(expect.anything(), eventId);
+    expect(runtime.preplotOpen).not.toHaveBeenCalled();
+  });
   it('opens Night setup from an expired pre-plot push and records the actual tap', async () => {
     const route = `/night/new?source=push&campaign=friday_preplot&notificationId=${eventId}`;
     runtime.events.mockResolvedValue([

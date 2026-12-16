@@ -67,6 +67,7 @@ export function TourNightScreen() {
               }
             />
             <TourBottles />
+            <TourPhotos />
           </div>
         ) : (
           <section className="stack">
@@ -143,7 +144,6 @@ export function TourSummaryScreen() {
   return (
     <SummaryScreen
       sample
-      photoGallery={<TourPhotos />}
       snapshot={{
         ...tour.sample,
         night: { ...tour.sample.night, status: 'ended', endedAt: tour.sample.night.endsAt },

@@ -28,10 +28,31 @@ describe('permission rules', () => {
     expect(canUserLogForMember(context('account', account, host))).toBe(false);
   });
 
-  it('does not give the host control over another account user', () => {
+  it('lets hosts log but not edit plans or remove the other person’s entries', () => {
     expect(canUserEditPlan(context('host', host, account))).toBe(false);
-    expect(canUserLogForMember(context('host', host, account))).toBe(false);
+    expect(canUserLogForMember(context('host', host, account))).toBe(true);
     expect(canUserDeleteLog(context('host', host, account), 'account')).toBe(false);
+  });
+
+  it('limits a grant to active members, this night, and the helper’s own entries', () => {
+    const target = { ...host, loggingGrantedToMe: true };
+    const grant = context('account', account, target);
+    expect(canUserLogForMember(grant)).toBe(true);
+    expect(canUserEditPlan(grant)).toBe(false);
+    expect(canUserDeleteLog(grant, 'account')).toBe(true);
+    expect(canUserDeleteLog(grant, 'host')).toBe(false);
+    expect(canUserLogForMember({ ...grant, night: { ...activeNight, status: 'ended' } })).toBe(
+      false,
+    );
+    expect(canUserLogForMember({ ...grant, targetMember: { ...target, leftAt: 'now' } })).toBe(
+      false,
+    );
+    expect(
+      canUserLogForMember({ ...grant, actorMembership: { ...account, nightId: 'other' } }),
+    ).toBe(false);
+    expect(canUserLogForMember({ ...grant, actorMembership: { ...account, leftAt: 'now' } })).toBe(
+      false,
+    );
   });
 
   it('lets only the host manager operate on a managed guest', () => {

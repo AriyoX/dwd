@@ -97,10 +97,17 @@ test('landing page has a dismissible, one-time Quick Log suggestion and working 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your night.Your own pace.');
   const suggestion = page.getByRole('complementary', { name: 'Quick Log suggestion' });
+  await expect(suggestion).toHaveCount(0);
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
   await expect(suggestion).toBeVisible();
   await suggestion.getByRole('button', { name: 'Dismiss Quick Log suggestion' }).click();
   await expect(suggestion).toHaveCount(0);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
   await expect(suggestion).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   mkdirSync('.tmp/ui-review', { recursive: true });
@@ -131,6 +138,10 @@ test('Quick Log suggestion expires automatically and pauses for keyboard focus',
   await page.clock.install();
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const suggestion = page.getByRole('complementary', { name: 'Quick Log suggestion' });
+  await expect(suggestion).toHaveCount(0);
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
   await expect(suggestion).toBeVisible();
   await suggestion.getByRole('link', { name: /Log now/ }).focus();
   await page.clock.fastForward(16000);
@@ -139,6 +150,9 @@ test('Quick Log suggestion expires automatically and pauses for keyboard focus',
   await page.clock.fastForward(16000);
   await expect(suggestion).toHaveCount(0);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
   await expect(suggestion).toHaveCount(0);
 });
 

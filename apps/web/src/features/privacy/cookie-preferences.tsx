@@ -56,6 +56,7 @@ function readDemo(): DemoEntry[] {
 }
 
 interface CookiePreferencesValue {
+  ready: boolean;
   optional: boolean;
   previewLayout: PreviewLayout;
   demo: DemoEntry[];
@@ -65,6 +66,7 @@ interface CookiePreferencesValue {
 const CookieContext = createContext<CookiePreferencesValue | null>(null);
 
 export function CookiePreferences({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>('tilted');
@@ -80,6 +82,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
       const saved = readChoice();
       currentChoice.current = saved;
       setChoice(saved);
+      setReady(true);
       setOpen(saved === null);
       if (saved === 'all') {
         setPreviewLayout(readCookie(layoutCookie) === 'straight' ? 'straight' : 'tilted');
@@ -140,6 +143,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
   return (
     <CookieContext.Provider
       value={{
+        ready,
         optional: choice === 'all',
         previewLayout,
         demo,

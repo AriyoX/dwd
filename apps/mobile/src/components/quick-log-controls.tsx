@@ -17,6 +17,9 @@ export function QuickLogControls({
   undoDisabled,
   onLog,
   onChaser,
+  onShot,
+  hideChaser = false,
+  onEditPlan,
   onUndo,
   onChoose,
   undoLabel = 'Undo',
@@ -32,42 +35,67 @@ export function QuickLogControls({
   undoDisabled?: boolean;
   onLog: () => void;
   onChaser: () => void;
+  onShot?: () => void;
+  hideChaser?: boolean;
+  onEditPlan?: (() => void) | undefined;
   onUndo: () => void;
   onChoose?: (() => void) | undefined;
   undoLabel?: string;
   children?: ReactNode;
 }) {
   const { colors, typography } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact = height < 800 && fontScale <= 1.15;
   const size = Math.min(width - 76, Math.max(232, 168 * fontScale));
   return (
-    <View style={{ alignItems: 'center', gap: 16, paddingVertical: 8 }}>
+    <View style={{ alignItems: 'center', gap: compact ? 8 : 12, paddingVertical: compact ? 0 : 4 }}>
       {mainDrink ? (
         <View
-          accessible
-          accessibilityLabel={`Main drink: ${mainDrink.label}. ${detail ?? `${mainDrink.volumeMl} ml, ${mainDrink.abvPercent}%`}`}
           style={{
             alignSelf: 'stretch',
-            padding: 14,
+            paddingVertical: compact ? 6 : 10,
+            paddingHorizontal: 14,
             borderRadius: 18,
-            gap: 5,
+            gap: 2,
             borderWidth: 1,
             borderColor: colors.selectedBorder,
             backgroundColor: colors.primarySoft,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="checkmark-circle" size={18} color={colors.primary} accessible={false} />
-            <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600' }}>
-              Main drink
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>
+                Main drink
+              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  flexWrap: 'wrap',
+                  columnGap: 8,
+                }}
+              >
+                <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>
+                  {mainDrink.label}
+                </Text>
+                <Text style={typography.body}>
+                  {detail ?? `${mainDrink.volumeMl} ml · ${mainDrink.abvPercent}%`}
+                </Text>
+              </View>
+            </View>
+            {onEditPlan ? (
+              <Action
+                label="Edit plan"
+                disabled={disabled || busy}
+                onPress={onEditPlan}
+                style={{ justifyContent: 'center', paddingHorizontal: 8 }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
+                  Edit plan
+                </Text>
+              </Action>
+            ) : null}
           </View>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '600' }}>
-            {mainDrink.label}
-          </Text>
-          <Text style={typography.body}>
-            {detail ?? `${mainDrink.volumeMl} ml · ${mainDrink.abvPercent}%`}
-          </Text>
         </View>
       ) : null}
       <Action
@@ -115,16 +143,34 @@ export function QuickLogControls({
           flexWrap: 'wrap',
           justifyContent: 'center',
           alignItems: 'center',
-          gap: 12,
+          gap: onShot ? 4 : 12,
         }}
       >
-        <PrimaryButton
-          label="Chaser"
-          icon="water-outline"
-          variant="water"
-          disabled={disabled || busy}
-          onPress={onChaser}
-        />
+        {onShot ? (
+          <Action
+            label="Log a shot"
+            disabled={disabled || busy}
+            onPress={onShot}
+            style={{
+              paddingHorizontal: 12,
+              borderRadius: 18,
+              backgroundColor: colors.surfaceSoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>+ Shot</Text>
+          </Action>
+        ) : null}
+        {!hideChaser && (
+          <PrimaryButton
+            label="Chaser"
+            icon="water-outline"
+            variant="water"
+            disabled={disabled || busy}
+            onPress={onChaser}
+          />
+        )}
         <PrimaryButton
           label={undoLabel}
           icon="arrow-undo-outline"

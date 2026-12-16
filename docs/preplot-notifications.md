@@ -1,5 +1,20 @@
 # Pre-plot notifications
 
+## Daily Quick Log check-ins
+
+Daily check-ins are optional. Enabling one saves the current device’s IANA time zone
+on the account. The web and mobile switches share that setting. It replaces weekend
+and holiday campaigns while on and preserves those preferences for later.
+To switch zones, turn the check-in off and back on from the new location.
+
+The existing worker creates one `daily_checkin` event per account and local date
+between 6 pm and 6:15 pm, with a 7 pm expiry. A recent daily or planning event
+within 20 hours, quiet hours, a pause, account deletion, an active night or a
+night joined or started within 12 hours suppresses the check-in. It requires
+an enabled subscription. Each registered browser or signed-in phone can receive
+one copy of that event. The inbox and notification taps open Quick Log.
+The schedules below apply to native planning campaigns when daily check-ins are off.
+
 Country support was extended on October 6, 2026 to Kenya, Tanzania, Rwanda, South Africa, Dubai/UAE, the UK, US and Canada. The country setting, local-time rules, calendars, country-specific Help calls, and current limitations are documented in [country support](country-expansion.md). Country is derived from optional foreground device location on mobile and web, with Uganda as the fallback. No country selection is required. The V1 table below remains the default wall-clock schedule for all profiles, with a country-specific holiday calendar and copy.
 
 DWD uses its existing minute Cron → `dispatch-notifications` → Expo pipeline for planning reminders. Only registered iOS/Android installations with an active sign-in, enabled device delivery, and a recorded target timezone qualify. The new mobile build records the installation's IANA timezone on registration and foreground return. Existing builds have no timezone context and receive no pre-plot campaigns until upgraded.

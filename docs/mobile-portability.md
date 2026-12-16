@@ -46,7 +46,7 @@ The Expo client consumes the existing three shared packages and injects its norm
 3. Send all alcohol, water, plan, invite, guest, extension, and ending mutations through the same constrained RPCs.
 4. Subscribe to the same RLS-protected Realtime tables, then invalidate/refetch the canonical snapshot.
 5. Use the same actor-scoped idempotency UUID and outbox states.
-6. Preserve the browser product’s rule that account users control only themselves and hosts control only their managed guests.
+6. Use shared permission checks for self, managed guests, and logging for joined members. Only the account owner edits their plan. The host and helpers authorized by the owner can log planned drinks and chasers for that account.
 
 The baseline requires no movement of the existing web app or shared packages and no database fork.
 

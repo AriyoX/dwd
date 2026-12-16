@@ -5,5 +5,6 @@ export * from './storage/pending-log-store';
 export * from './storage/quick-log-store';
 export * from './storage/guest-quick-log-backup';
 export * from './storage/ad-dismissal';
+export * from './storage/night-prompts';
 export * from './repositories/quick-transfer';
 export * from './repositories/quick-sync';

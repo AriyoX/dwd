@@ -7,6 +7,7 @@ import {
   registerPushSubscription,
   removePushSubscription,
   sendCheckIn,
+  setDailyReminder,
   setReminderPause,
   updateNotificationPreferences,
   updatePreplotCountry,
@@ -99,6 +100,18 @@ export async function acknowledgeNotificationAction(
     return { ok: true };
   } catch {
     return { ok: false, error: 'That notification could not be marked read.' };
+  }
+}
+
+export async function setDailyReminderAction(
+  input: unknown,
+): Promise<{ ok: true; data: NotificationPreferences } | { ok: false; error: string }> {
+  const timezone = z.string().min(1).max(100).nullable().safeParse(input);
+  if (!timezone.success) return { ok: false, error: 'Check your device time zone.' };
+  try {
+    return { ok: true, data: await setDailyReminder(await authenticatedClient(), timezone.data) };
+  } catch {
+    return { ok: false, error: 'Couldn’t save the daily check-in. Try again.' };
   }
 }
 

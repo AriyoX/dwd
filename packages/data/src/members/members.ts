@@ -30,3 +30,17 @@ export async function leaveNight(client: SupabaseClient<Database>, nightId: stri
   const { data, error } = await client.rpc('leave_night', { p_night_id: nightId });
   unwrapRpc<{ left: boolean }>(data, error);
 }
+
+export async function setNightLogPermission(
+  client: SupabaseClient<Database>,
+  ownerId: string,
+  loggerId: string,
+  allow: boolean,
+): Promise<NightSnapshot> {
+  const { data, error } = await client.rpc('set_night_log_permission', {
+    p_owner_id: ownerId,
+    p_logger_id: loggerId,
+    p_allow: allow,
+  });
+  return unwrapRpc<NightSnapshot>(data, error);
+}

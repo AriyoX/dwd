@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MemberSnapshot, NightSnapshot } from '../types/domain';
+import type { ActiveNightSummary, MemberSnapshot, NightSnapshot } from '../types/domain';
 
 export const QUICK_LOG_VERSION = 3;
 export const QUICK_LOG_STALE_MS = 12 * 60 * 60 * 1000;
@@ -29,8 +29,8 @@ export const quickEntrySchema = z
   .strict();
 export type QuickEntry = z.infer<typeof quickEntrySchema>;
 export type QuickKind = QuickEntry['kind'];
-/** Legacy shots retain their source identity, but count and display as drinks. */
-export const quickKindLabel = (kind: QuickKind) => (kind === 'chaser' ? 'Chaser' : 'Drink');
+export const quickKindLabel = (kind: QuickKind) =>
+  kind === 'shot' ? 'Shot' : kind === 'chaser' ? 'Chaser' : 'Drink';
 export const quickCorrectionKind = (kind: QuickKind): QuickKind =>
   kind === 'chaser' ? 'drink' : 'chaser';
 export const quickSessionSchema = z
@@ -297,6 +297,55 @@ export function quickCountLabel(entries: Parameters<typeof quickCounts>[0]) {
   const count = quickCounts(entries);
   return quickTotalsLabel(count.drink, count.chaser);
 }
+/** Shots are included in the drink count, never added to it again. */
+export function quickShotLabel(entries: Parameters<typeof quickCounts>[0]) {
+  const shots = entries.filter((e) => e.kind === 'shot' && !e.removedAt && !e.deletedAt).length;
+  return shots ? `Includes ${shots} shot${shots === 1 ? '' : 's'}` : '';
+}
+
+export function quickNightOffer(nights: readonly ActiveNightSummary[]) {
+  const active = nights.filter((night) => night.status === 'active');
+  if (!active.length) return null;
+  const only = active.length === 1 ? active[0] : undefined;
+  return {
+    key: active
+      .map((n) => n.id)
+      .sort()
+      .join(','),
+    title: only ? `Add your logs to ${only.title}?` : 'Add your logs to an active night?',
+    nightId: only?.id,
+    action: only ? 'Review logs' : 'Choose night',
+  };
+}
+
+export const QUICK_SWITCH = {
+  title: 'You’ve been logging for a while. Switch to a planned night?',
+  benefits:
+    'Keep your drinks and chasers, set a drink plan, invite friends and share photo memories.',
+  action: 'Switch',
+} as const;
+
+export function quickSwitchDue(
+  record: QuickRecord,
+  session: QuickSession | undefined,
+  accountId: string | undefined,
+  now: number,
+) {
+  return Boolean(
+    session &&
+    session.id === record.activeSessionId &&
+    session.state === 'active' &&
+    now - Date.parse(session.createdAt) >= 60 * 60_000 &&
+    !isQuickSessionStale(session, now) &&
+    !quickLinkedNight(session) &&
+    (!session.claimedBy || session.claimedBy === accountId) &&
+    (session.scope === 'guest' || session.scope === quickScope(accountId)) &&
+    (!record.intent?.accountId || record.intent.accountId === accountId) &&
+    !unresolvedQuickTransfers(record).some((operation) => operation.sessionId === session.id) &&
+    availableQuickEntries(session).length,
+  );
+}
+
 export function quickTotalsLabel(drinks: number, chasers: number) {
   return `${drinks} drink${drinks === 1 ? '' : 's'} · ${chasers} chaser${chasers === 1 ? '' : 's'}`;
 }
@@ -311,6 +360,39 @@ export function quickLinkedNight(session?: QuickSession) {
       .filter((entry) => entry.destination)
       .sort((a, b) => compareQuickEntries(b, a))[0]?.destination ?? null
   );
+}
+
+/** Offer only an active, unlinked session that is free to move to this night. */
+export function quickTransferSource(
+  records: readonly QuickRecord[],
+  accountId: string,
+  nightId: string,
+  now: number,
+) {
+  for (const record of records) {
+    const session = record.sessions.find((item) => item.id === record.activeSessionId);
+    if (
+      !session ||
+      session.state !== 'active' ||
+      isQuickSessionStale(session, now) ||
+      quickLinkedNight(session) ||
+      (session.scope !== 'guest' && session.scope !== quickScope(accountId)) ||
+      (session.claimedBy && session.claimedBy !== accountId) ||
+      (session.scope === 'guest' && session.claimedBy) ||
+      !availableQuickEntries(session).length ||
+      unresolvedQuickTransfers(record).some((operation) => operation.sessionId === session.id)
+    )
+      continue;
+    const intent = record.intent;
+    if (
+      intent?.sessionId === session.id &&
+      ((intent.accountId && intent.accountId !== accountId) ||
+        (intent.nightId && intent.nightId !== nightId))
+    )
+      continue;
+    return session;
+  }
+  return undefined;
 }
 
 /** Return to this membership's session, even when a newer unrelated session exists. */

@@ -1,16 +1,16 @@
 import Link from 'next/link';
-import { ArrowRight, Moon, Users } from 'lucide-react';
+import { ArrowRight, History, Moon, Users } from 'lucide-react';
 import { getActiveNights } from '@dwd/data';
 import { Card } from '@/components/ui/card';
 import { Wordmark } from '@/components/layout/wordmark';
-import { NightIllustration } from '@/components/layout/night-illustration';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { JoinCodeForm } from '@/features/nights/join-code-form';
 import { TonightBanners } from '@/features/ads/tonight-banners';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { QuickLogSuggestion } from '@/features/quick-log/suggestion';
+import { QuickLogEntry } from '@/features/quick-log/entry-point';
 import { MoveLogsLink } from '@/features/quick-log/move-link';
 import { StartTonight } from '@/features/nights/start-tonight';
+import { InstallHint } from '@/features/install/install-hint';
 
 export default async function HomePage() {
   const client = await createServerSupabaseClient();
@@ -39,14 +39,12 @@ export default async function HomePage() {
       </header>
       <header className="home-heading">
         <h1>{firstName ? `Your evening, ${firstName}.` : 'Your evening starts here.'}</h1>
-        <span className="pill">
-          <Moon size={14} aria-hidden="true" /> Your own pace
-        </span>
+        <Link data-tour="history" className="text-link" href="/history">
+          <History aria-hidden="true" size={17} /> Night history
+        </Link>
       </header>
       <div className="stack-lg">
-        <Link data-tour="history" className="text-link" href="/history">
-          Night history
-        </Link>
+        <QuickLogEntry resumeOnly {...(userId ? { accountId: userId } : {})} />
         {nights.length > 0 ? (
           <section className="stack" aria-labelledby="active-nights">
             <div className="section-heading">
@@ -59,10 +57,9 @@ export default async function HomePage() {
                   <Moon aria-hidden="true" size={22} />
                 </span>
                 <div>
-                  <span className="pill pill-online">Active</span>
                   <strong>{night.title}</strong>
                   <span className="muted small">
-                    {night.role === 'host' ? 'Hosting' : 'Joined'} · Resume night
+                    {night.role === 'host' ? 'Hosting' : 'Joined'}
                   </span>
                 </div>
                 <ArrowRight aria-hidden="true" size={22} />
@@ -70,10 +67,10 @@ export default async function HomePage() {
             ))}
           </section>
         ) : null}
+        <InstallHint />
         <section className="home-actions" aria-label="Start or join a night">
           <Card className="start-card">
-            <h2>A night of your own.</h2>
-            <NightIllustration compact />
+            <h2>Log or plan a night</h2>
             <StartTonight />
           </Card>
           <Card className="join-card" id="join-night">
@@ -88,18 +85,9 @@ export default async function HomePage() {
             </div>
           </Card>
         </section>
-        {nights.length === 0 ? (
-          <section className="stack" aria-labelledby="active-nights">
-            <h2 id="active-nights">Your active nights</h2>
-            <div className="empty-state">
-              <Moon size={28} strokeWidth={1.5} aria-hidden="true" />
-              <span className="muted small">No active nights yet.</span>
-            </div>
-          </section>
-        ) : null}
+        {nights.length === 0 && <p className="muted small">No active nights yet.</p>}
       </div>
       <TonightBanners />
-      <QuickLogSuggestion {...(userId ? { accountId: userId } : {})} />
       <footer className="app-footer">
         <p>dwd cannot determine sobriety or driving safety.</p>
         <nav aria-label="Legal">

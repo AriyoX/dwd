@@ -1,4 +1,4 @@
-import type { Night, NightMember } from '../types/domain';
+import type { MemberSnapshot, Night, NightMember, NightSnapshot } from '../types/domain';
 
 export interface PermissionContext {
   actorUserId: string;
@@ -37,27 +37,56 @@ export function canUserEditPlan(context: PermissionContext): boolean {
 }
 
 export function canUserLogForMember(context: PermissionContext): boolean {
-  if (context.night.status !== 'active' || context.actorMembership?.leftAt !== null) return false;
+  const { actorMembership: actor, actorUserId, targetMember: target, night } = context;
   if (
-    context.targetMember.memberType === 'account' &&
-    context.targetMember.userId === context.actorUserId &&
-    context.targetMember.leftAt === null
-  ) {
-    return true;
-  }
-  return canUserManageMember(context);
+    night.status !== 'active' ||
+    actor?.leftAt !== null ||
+    actor.userId !== actorUserId ||
+    actor.nightId !== target.nightId ||
+    target.leftAt !== null
+  )
+    return false;
+  if (target.memberType === 'guest') return canUserManageMember(context);
+  return (
+    target.userId !== null &&
+    (target.userId === actorUserId ||
+      night.hostUserId === actorUserId ||
+      target.loggingGrantedToMe === true)
+  );
+}
+
+// Keep people you can interact with ahead of your own summary and past members.
+export function groupRoster(snapshot: NightSnapshot) {
+  const priority = (m: MemberSnapshot) => {
+    if (m.leftAt) return 3;
+    if (m.id === snapshot.currentMemberId) return 2;
+    if (m.memberType === 'guest' && m.managedByUserId !== snapshot.currentUserId) return 1;
+    if (m.role === 'host' && !m.loggingGrantedToMe) return 1;
+    return 0;
+  };
+  return [...snapshot.members].sort((a, b) => priority(a) - priority(b));
+}
+
+export function canGrantLogging(snapshot: NightSnapshot, member: NightMember): boolean {
+  return (
+    snapshot.night.status === 'active' &&
+    member.nightId === snapshot.night.id &&
+    member.leftAt === null &&
+    member.memberType === 'account' &&
+    member.userId !== null &&
+    member.userId !== snapshot.currentUserId &&
+    member.userId !== snapshot.night.hostUserId
+  );
 }
 
 export function canUserDeleteLog(
   context: PermissionContext,
   logActorUserId: string | null,
 ): boolean {
-  if (context.targetMember.memberType === 'account') {
-    return (
-      context.targetMember.userId === context.actorUserId && logActorUserId === context.actorUserId
-    );
-  }
-  return canUserManageMember(context) && logActorUserId === context.actorUserId;
+  return (
+    canUserLogForMember(context) &&
+    (context.targetMember.userId === context.actorUserId || logActorUserId === context.actorUserId)
+  );
 }
 
 export function canUserCreateManagedGuest(

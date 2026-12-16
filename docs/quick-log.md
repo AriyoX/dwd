@@ -2,6 +2,12 @@
 
 The primary-entry integration and its current verification are documented in [Quick Log entry and account flows](quick-log-entry.md). The dated milestone notes below describe the earlier device-only release; account synchronization supersedes that release’s storage limits.
 
+## Joining a night
+
+Shot adds one drink with a shot label. Signed-in users with available entries can review an active night when it appears or choose between several. Dismissing the offer leaves the entries in Quick Log. The night also offers a shortcut back to review. Confirmation transfers counts to the same account, with no guessed sizes or alcohol strength. Back to Quick Log then uses the linked night’s plan.
+
+## Earlier releases
+
 Both milestones are implemented. Migration `20261013115257_quick_log_count_only_import.sql` was applied to the linked `drink-with-desire` remote (`kdplbebaotvgcvjggacz`) on 13 October 2026. The additive migration `20261014081225_quick_log_drinks_and_chasers.sql` was applied on 14 October 2026. Remote checks confirmed chaser constraints, import/correction support, finished-history counts and unchanged access restrictions. The UI changes are in the workspace; this review did not deploy the web app or submit an app-store build.
 
 ## Review follow-up: 13 October 2026

@@ -2,16 +2,8 @@ import { RefreshControl, Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { NightActivity } from '@/components/night-activity';
 import { RecapMembers, RecapTimeline } from '@/components/recap-details';
-import { NavigationRow } from '@/components/navigation-row';
 import { PrimaryButton } from '@/components/primary-button';
-import {
-  LoadingPanel,
-  Notice,
-  Panel,
-  RetryPanel,
-  Screen,
-  ScreenHeading,
-} from '@/components/screen';
+import { LoadingPanel, Notice, RetryPanel, Screen, ScreenHeading } from '@/components/screen';
 import { useNight } from '@/hooks/use-night';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useTheme } from '@/providers/theme-provider';
@@ -56,13 +48,6 @@ export default function SummaryScreen() {
           ) : null}
           {member ? (
             <>
-              <Panel>
-                <NavigationRow
-                  label="Photo memories"
-                  icon="images-outline"
-                  onPress={() => router.push(`/night/${nightId}/photos`)}
-                />
-              </Panel>
               <RecapTimeline snapshot={snapshot} />
               <RecapMembers snapshot={snapshot} />
               <NightActivity

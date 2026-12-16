@@ -33,3 +33,24 @@ export function presetToPlanItem(preset: DrinkPreset, plannedQuantity = 1): Plan
     isQuickLog: false,
   };
 }
+
+/** Do not merge a custom serving or a shared-bottle pour with a preset. */
+export function matchingPresetIndex(
+  items: readonly {
+    sharedBottleId?: string | null | undefined;
+    label: string;
+    category: DrinkCategory | '';
+    volumeMl: number | string;
+    abvPercent: number | string;
+  }[],
+  preset: DrinkPreset,
+) {
+  return items.findIndex(
+    (item) =>
+      !item.sharedBottleId &&
+      item.label === preset.label &&
+      item.category === preset.category &&
+      Number(item.volumeMl) === preset.volumeMl &&
+      Number(item.abvPercent) === preset.abvPercent,
+  );
+}

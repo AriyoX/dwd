@@ -1,6 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
-import { HeartHandshake, Moon, Settings2, Users } from 'lucide-react';
+import Link from 'next/link';
+import { Camera, HeartHandshake, Moon, Settings2, Users } from 'lucide-react';
 import { formatNightDateTime, type NightSnapshot } from '@dwd/core';
 import { Wordmark } from '@/components/layout/wordmark';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ export function NightFrame({
   segment,
   onSegment,
   onHelp,
+  onFinish,
+  busy,
   connection,
   remainingText,
   overdue = false,
@@ -22,6 +25,8 @@ export function NightFrame({
   segment: NightSegment;
   onSegment: (segment: NightSegment) => void;
   onHelp: () => void;
+  onFinish?: () => void;
+  busy?: boolean;
   connection: 'connected' | 'offline' | 'reconnecting';
   remainingText: string;
   overdue?: boolean;
@@ -35,34 +40,54 @@ export function NightFrame({
       <header className={`night-header ${styles['header']}`}>
         <div className="row-between">
           <Wordmark />
-          <span
-            className={`pill${connection === 'connected' ? ' pill-online' : connection === 'offline' ? ' pill-warning' : ''}`}
-          >
-            {sample
-              ? 'Tour practice'
-              : connection === 'connected'
-                ? 'Connected'
-                : connection === 'offline'
-                  ? 'Offline'
-                  : 'Reconnecting'}
+          <div className="row">
+            <span
+              className={`pill${connection === 'connected' ? ' pill-online' : connection === 'offline' ? ' pill-warning' : ''}`}
+            >
+              {sample
+                ? 'Tour practice'
+                : connection === 'connected'
+                  ? 'Connected'
+                  : connection === 'offline'
+                    ? 'Offline'
+                    : 'Reconnecting'}
+            </span>
+            {onFinish && segment !== 'more' && (
+              <Button type="button" variant="ghost" disabled={busy} onClick={onFinish}>
+                {snapshot.currentUserId === snapshot.night.hostUserId ? 'End night' : 'Leave night'}
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className={styles['title']}>
+          <div className="row-between">
+            <h1>{snapshot.night.title}</h1>
+            {!sample && (
+              <Link
+                className="button button-ghost"
+                href={`/night/${snapshot.night.id}/photos`}
+                prefetch={false}
+              >
+                <Camera size={18} aria-hidden="true" /> Memories
+              </Link>
+            )}
+          </div>
+          <span className="muted small">
+            {overdue ? 'Planned time ended' : remainingText} ·{' '}
+            <time
+              dateTime={snapshot.night.endsAt}
+              title={formatNightDateTime(snapshot.night.endsAt, snapshot.night.timezone)}
+            >
+              Ends{' '}
+              {new Date(snapshot.night.endsAt).toLocaleTimeString('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: snapshot.night.timezone,
+                timeZoneName: 'short',
+              })}
+            </time>
           </span>
         </div>
-        <div>
-          <p className="eyebrow">{overdue ? 'Planned time ended' : remainingText}</p>
-          <h1>{snapshot.night.title}</h1>
-          <p className="muted small">
-            Planned end {formatNightDateTime(snapshot.night.endsAt, snapshot.night.timezone)}
-          </p>
-        </div>
-        {snapshot.members.length > 1 ? (
-          <div className="avatar-row" aria-label={`${snapshot.members.length} participants`}>
-            {snapshot.members.slice(0, 8).map((member) => (
-              <span className="avatar" title={member.displayName} key={member.id}>
-                {initials(member.displayName)}
-              </span>
-            ))}
-          </div>
-        ) : null}
       </header>
 
       {children}
@@ -99,12 +124,4 @@ export function NightFrame({
       </nav>
     </main>
   );
-}
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
 }

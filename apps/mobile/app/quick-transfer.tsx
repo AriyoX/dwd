@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   availableQuickEntries,
   quickCountLabel,
+  quickShotLabel,
   quickLinkedNight,
   unresolvedQuickTransfers,
   type ActiveNightSummary,
@@ -181,7 +182,10 @@ function Transfer({
       <ScreenHeading title="Add to a night" />
       <Panel>
         <Text style={typography.sectionTitle}>{quickCountLabel(entries)}</Text>
-        <Notice message="Earlier drinks keep their counts. New drinks will use your night’s plan." />
+        {quickShotLabel(entries) ? (
+          <Text style={typography.body}>{quickShotLabel(entries)}</Text>
+        ) : null}
+        <Notice message="The group will see these counts. Earlier drinks have no size or strength. New drinks use your night’s plan." />
         {availableQuickEntries(quick).length > 500 ? (
           <Notice message="The first 500 entries will be added. You can add the remaining entries afterwards." />
         ) : null}
@@ -235,6 +239,8 @@ function Transfer({
                 onPress={() => void add()}
               />
             </Panel>
+          ) : nightId && !pending && !issue ? (
+            <Notice message="Opening night…" />
           ) : pending ? (
             <PrimaryButton
               label="Check saved logs"

@@ -16,7 +16,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
 import * as Crypto from 'expo-crypto';
-import { getNightPhotos } from '@dwd/data';
+import { MAX_PHOTOS_PER_PERSON_PER_NIGHT, MEMORY_REACTIONS, type MemoryReaction } from '@dwd/core';
+import { memoryPrompt } from '@dwd/contracts';
+import { getNightMemoryStatus, setNightPhotoReaction, getNightPhotos } from '@dwd/data';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import {
   LoadingPanel,
@@ -70,31 +72,25 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
     if (!token) throw new Error('Sign in to see memories.');
     return withRequestTimeout(async (signal) => {
       const client = photoClient(token, signal);
-      const photos = await getNightPhotos(client, nightId);
-      if (!photos.length) return [];
+      const [photos, status] = await Promise.all([
+        getNightPhotos(client, nightId),
+        getNightMemoryStatus(client, nightId),
+      ]);
+      if (!photos.length) return { photos: [], status };
       const { data, error } = await client.storage.from('night-memories').createSignedUrls(
         photos.map((p) => p.objectPath),
         60,
       );
       if (error) throw error;
-      return photos.map((photo) => {
-        const signed = data.find((value) => value.path === photo.objectPath);
-        return { ...photo, url: signed?.signedUrl ?? null };
-      });
+      return {
+        status,
+        photos: photos.map((photo) => {
+          const signed = data.find((value) => value.path === photo.objectPath);
+          return { ...photo, url: signed?.signedUrl ?? null };
+        }),
+      };
     });
   }, [nightId, token]);
-  const query = useAccountQuery(load, `photos:${nightId}`);
-  const refresh = query.refresh;
-  useFocusEffect(
-    useCallback(() => {
-      // Deletions may not generate a readable Realtime event. Renew links and
-      // reconcile while visible, including changes made from the web app.
-      const timer = setInterval(() => {
-        if (AppState.currentState === 'active') void refresh();
-      }, 30_000);
-      return () => clearInterval(timer);
-    }, [refresh]),
-  );
   const [restored] = useState(() => {
     try {
       return { task: readPhotoTask(globalThis.localStorage, owner, nightId), unreadable: false };
@@ -110,8 +106,6 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
-  const photos = query.issue ? [] : (query.data ?? []);
-  const viewed = photos.find((photo) => photo.id === viewing);
   function clearTask(value: PhotoTask) {
     globalThis.localStorage.removeItem(photoTaskKey(owner, nightId));
     try {
@@ -121,6 +115,36 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
     }
     if (alive.current) setTask(null);
   }
+  const query = useAccountQuery(load, `photos:${nightId}`, false, false, ({ photos }) => {
+    // A lost response can leave an already registered photo in the local queue.
+    // Keep the remote copy, even if the night ended before the next refresh.
+    if (
+      !task ||
+      inFlight.current ||
+      !photos.some((photo) => photo.id === task.id && photo.uploadedByUserId === owner)
+    )
+      return;
+    try {
+      if (readPhotoTask(globalThis.localStorage, owner, nightId)?.id === task.id) clearTask(task);
+    } catch {
+      setIssue("Couldn't clear the saved upload on this device.");
+    }
+  });
+  const refresh = query.refresh;
+  useFocusEffect(
+    useCallback(() => {
+      // Deletions may not generate a readable Realtime event. Renew links and
+      // reconcile while visible, including changes made from the web app.
+      const timer = setInterval(() => {
+        if (AppState.currentState === 'active') void refresh();
+      }, 30_000);
+      return () => clearInterval(timer);
+    }, [refresh]),
+  );
+  const photos = query.issue ? [] : (query.data?.photos ?? []);
+  const status = query.issue ? null : (query.data?.status ?? null);
+  const canUpload = memoryPrompt(status, owner, nightId)?.visible(() => localStorage);
+  const viewed = photos.find((photo) => photo.id === viewing);
   async function run(label: string, work: () => Promise<void>) {
     if (inFlight.current || !token) return;
     inFlight.current = true;
@@ -134,8 +158,12 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
         const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
         setIssue(
           code === '54000'
-            ? 'You can save up to 2 photos per night. Remove an upload before adding another.'
-            : "Couldn't upload your photo. Try again when you're online.",
+            ? `You can upload up to ${MAX_PHOTOS_PER_PERSON_PER_NIGHT} photos per night.`
+            : label === 'Reacting'
+              ? 'Couldn’t save your reaction. Refresh and try again.'
+              : code === '42501'
+                ? 'Photo uploads are closed for this night.'
+                : "Couldn't upload your photo. Try again when you're online.",
         );
       }
     } finally {
@@ -196,6 +224,16 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
       await query.refresh();
     });
   }
+  async function react(photoId: string, reaction: MemoryReaction | null) {
+    if (!token) return;
+    await run('Reacting', async () => {
+      await withRequestTimeout((signal) =>
+        setNightPhotoReaction(photoClient(token, signal), nightId, photoId, reaction),
+      );
+      if (stillMounted()) await query.refresh();
+    });
+  }
+
   async function discard(id: string, path: string, pending?: PhotoTask) {
     const accessToken = token;
     if (!accessToken) return;
@@ -235,7 +273,11 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
       }
     >
       <ScreenHeading title="Memories" />
-      <Notice message="Visible to everyone from this night. You can add 2 photos, up to 5 MB each." />
+      {canUpload && status ? (
+        <Notice
+          message={`${status.uploaded}/${MAX_PHOTOS_PER_PERSON_PER_NIGHT} uploaded · 5 MB each. Everyone in this night can see approved photos.`}
+        />
+      ) : null}
       {!query.data && query.loading ? <LoadingPanel /> : null}
       {query.issue ? <RetryPanel issue={query.issue} retry={() => void query.refresh()} /> : null}
       {unreadable ? (
@@ -272,14 +314,16 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
             }}
             resizeMode="cover"
           />
-          <PrimaryButton
-            label="Upload photo"
-            icon="cloud-upload-outline"
-            busy={busy === 'Uploading photo'}
-            busyLabel="Uploading"
-            disabled={Boolean(busy) || unreadable}
-            onPress={() => void upload(task)}
-          />
+          {canUpload ? (
+            <PrimaryButton
+              label="Upload photo"
+              icon="cloud-upload-outline"
+              busy={busy === 'Uploading photo'}
+              busyLabel="Uploading"
+              disabled={Boolean(busy) || unreadable}
+              onPress={() => void upload(task)}
+            />
+          ) : null}
           <PrimaryButton
             label="Remove upload"
             variant="quiet"
@@ -287,14 +331,14 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
             onPress={() => void discard(task.id, photoObjectPath(task), task)}
           />
         </Panel>
-      ) : !unreadable && query.data && !query.issue ? (
+      ) : !unreadable && canUpload && photoSlots(photos, owner, null) > 0 ? (
         <PrimaryButton
-          label={photoSlots(photos, owner, null) ? 'Choose a photo' : 'Your 2 photos are saved'}
+          label="Choose a photo"
           icon="images-outline"
           variant="secondary"
           busy={busy === 'Preparing photo'}
           busyLabel="Preparing"
-          disabled={Boolean(busy) || photoSlots(photos, owner, null) === 0}
+          disabled={Boolean(busy)}
           onPress={() => void choose()}
         />
       ) : null}
@@ -367,6 +411,47 @@ function Memories({ owner, nightId }: { owner: string; nightId: string }) {
               </Text>
               <Text style={typography.body}>{new Date(photo.createdAt).toLocaleDateString()}</Text>
             </View>
+            {photo.moderationStatus === 'approved' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {MEMORY_REACTIONS.map(({ id, label, emoji }) => {
+                  const count = photo.reactions?.[id] ?? 0;
+                  const selected = photo.myReaction === id;
+                  const reaction = (
+                    <Text style={typography.body}>
+                      {emoji}
+                      {count ? ` ${count}` : ''}
+                    </Text>
+                  );
+                  if (!status?.active)
+                    return count ? (
+                      <View key={id} accessible accessibilityLabel={`${label}, ${count}`}>
+                        {reaction}
+                      </View>
+                    ) : null;
+                  return (
+                    <Action
+                      key={id}
+                      label={`${label}, ${count}`}
+                      selected={selected}
+                      disabled={Boolean(busy)}
+                      onPress={() => void react(photo.id, selected ? null : id)}
+                      style={{
+                        minWidth: 48,
+                        paddingHorizontal: 12,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        borderRadius: 16,
+                        backgroundColor: selected ? colors.primarySoft : colors.surfaceSoft,
+                        borderWidth: 1,
+                        borderColor: selected ? colors.primary : colors.border,
+                      }}
+                    >
+                      {reaction}
+                    </Action>
+                  );
+                })}
+              </View>
+            ) : null}
             {photo.uploadedByUserId === owner ? (
               <PrimaryButton
                 label="Delete your photo"

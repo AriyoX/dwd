@@ -2,7 +2,7 @@
 
 import { BellRing, Pause, Play } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { NotificationPreferences } from '@dwd/core';
+import { reminderLabels, type NotificationPreferences } from '@dwd/core';
 import { Button } from '@/components/ui/button';
 import { BrowserNotificationSettings } from './browser-notification-settings';
 import { setReminderPauseAction, updateNotificationPreferencesAction } from './actions';
@@ -41,9 +41,7 @@ export function ActiveReminderControls({ initial }: { initial: NotificationPrefe
       const result = await setReminderPauseAction(minutes);
       if (result.ok) {
         setPreferences(result.data);
-        setMessage(
-          minutes === null ? 'Log reminders resumed.' : 'Log reminders paused for 1 hour.',
-        );
+        setMessage(minutes === null ? 'Reminders resumed.' : 'Reminders paused for 1 hour.');
       } else setMessage(result.error);
     } catch {
       setMessage('Reminders could not be saved. Retry when connected.');
@@ -72,7 +70,7 @@ export function ActiveReminderControls({ initial }: { initial: NotificationPrefe
             void save({ ...preferences, periodicWaterEnabled: !preferences.periodicWaterEnabled })
           }
         />
-        Remind me to log
+        {reminderLabels.periodicWaterEnabled}
       </label>
       {preferences.periodicWaterEnabled ? (
         <>
@@ -100,7 +98,7 @@ export function ActiveReminderControls({ initial }: { initial: NotificationPrefe
       ) : null}
       {muted && preferences.remindersMutedUntil ? (
         <p className="info-box small" role="status">
-          Log reminders paused until{' '}
+          Reminders paused until{' '}
           {new Date(preferences.remindersMutedUntil).toLocaleTimeString([], {
             hour: 'numeric',
             minute: '2-digit',
@@ -108,7 +106,7 @@ export function ActiveReminderControls({ initial }: { initial: NotificationPrefe
           .
         </p>
       ) : null}
-      {preferences.periodicWaterEnabled || muted ? (
+      {preferences.periodicWaterEnabled || preferences.dailyTimezone || muted ? (
         <Button
           type="button"
           variant="secondary"
@@ -116,7 +114,7 @@ export function ActiveReminderControls({ initial }: { initial: NotificationPrefe
           onClick={() => void pause(muted ? null : 60)}
         >
           {muted ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
-          {muted ? 'Resume log reminders' : 'Pause for 1 hour'}
+          {muted ? 'Resume reminders' : 'Pause for 1 hour'}
         </Button>
       ) : null}
       {message ? (

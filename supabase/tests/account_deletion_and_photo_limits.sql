@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(40);
+select extensions.plan(41);
 
 -- The isolated Postgres runner has no Storage service. This fixture represents
 -- its service-owned object metadata; the browser suite exercises the actual API.
@@ -64,7 +64,6 @@ select extensions.is((select count(*) from public.account_deletions), 0::bigint,
 reset role;
 
 -- Validate both metadata and the upload gate independently of the uploader UI.
-update public.nights set status = 'ended', ended_at = clock_timestamp() where id = '72000000-0000-4000-8000-000000000001';
 insert into storage.objects (bucket_id, name, owner_id, metadata)
 select 'night-memories', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/' || id::text || '.jpg',
   '71000000-0000-4000-8000-000000000002', '{"size":1200,"mimetype":"image/jpeg"}'::jsonb
@@ -75,24 +74,30 @@ select set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000002
 set local role authenticated;
 select extensions.lives_ok($$select public.register_night_photo('74000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000001.jpg', 'image/jpeg', 1200, 800, 600)$$, 'first photo registers');
 select extensions.lives_ok($$select public.register_night_photo('74000000-0000-4000-8000-000000000002', '72000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000002.jpg', 'image/jpeg', 5242880, 800, 600)$$, 'a second photo exactly at 5 MB registers');
+reset role;
+insert into public.night_photos(night_id, id, uploaded_by_user_id, uploader_name, object_path, mime_type, byte_size)
+select '72000000-0000-4000-8000-000000000001', gen_random_uuid(), '71000000-0000-4000-8000-000000000002',
+  'Keep Friend', 'quota-' || i || '.jpg', 'image/jpeg', 1200 from generate_series(3,5) i;
+set local role authenticated;
 select extensions.lives_ok($$select public.register_night_photo('74000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000001.jpg', 'image/jpeg', 1200, 800, 600)$$, 'registration retry succeeds at the limit');
-select extensions.ok(not private.can_upload_night_memory('72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000003.jpg'), 'direct uploads cannot bypass the two-photo quota');
+select extensions.ok(not private.can_upload_night_memory('72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000003.jpg'), 'direct uploads cannot bypass the five-photo quota');
 select extensions.throws_ok($$select public.register_night_photo('74000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000001.jpg', 'image/jpeg', 5242881, 800, 600)$$, '22023', 'Photos must be 5 MB or smaller.', 'oversized registration is rejected');
 select extensions.throws_ok($$select public.register_night_photo('74000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001', '72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000001.jpg', 'image/jpeg', 1, 800, 600)$$, '22023', 'Photo details do not match the uploaded file.', 'lying about byte size cannot bypass validation');
 reset role;
-select extensions.throws_ok($$insert into public.night_photos (id, night_id, uploaded_by_user_id, uploader_name, object_path, mime_type, byte_size) values ('74000000-0000-4000-8000-000000000003', '72000000-0000-4000-8000-000000000001', '71000000-0000-4000-8000-000000000002', 'Keep Friend', 'third-photo.jpg', 'image/jpeg', 1200)$$, '54000', 'You can save up to 2 photos per night.', 'metadata inserts cannot bypass quota');
+select extensions.throws_ok($$insert into public.night_photos (id, night_id, uploaded_by_user_id, uploader_name, object_path, mime_type, byte_size) values ('74000000-0000-4000-8000-000000000003', '72000000-0000-4000-8000-000000000001', '71000000-0000-4000-8000-000000000002', 'Keep Friend', 'third-photo.jpg', 'image/jpeg', 1200)$$, '54000', 'You can upload up to 5 photos per night.', 'metadata inserts cannot bypass quota');
 select set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000002', true);
 set local role authenticated;
+select extensions.is(public.get_night_memory_status('72000000-0000-4000-8000-000000000001'),
+  '{"active":true,"uploaded":5,"promptAt":null}'::jsonb, 'five uploads stop the prompt');
 select public.delete_night_photo('74000000-0000-4000-8000-000000000001');
 reset role;
 delete from storage.objects where name like '%74000000-0000-4000-8000-000000000001.jpg';
 set local role authenticated;
-select extensions.ok(private.can_upload_night_memory('72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000003.jpg'), 'deleting a photo frees an upload slot');
+select extensions.ok(not private.can_upload_night_memory('72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000002/74000000-0000-4000-8000-000000000003.jpg'), 'deleting a photo does not restart prompts at five uploads');
 select extensions.ok(not private.can_upload_night_memory('72000000-0000-4000-8000-000000000001/71000000-0000-4000-8000-000000000001/74000000-0000-4000-8000-000000000003.jpg'), 'users cannot upload into another account folder');
 reset role;
 
 -- Due host deletion preserves shared history and waits for real object removal.
-update public.nights set status = 'active', ended_at = null where id = '72000000-0000-4000-8000-000000000001';
 select set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000001', true);
 set local role authenticated;
 select public.schedule_account_deletion();

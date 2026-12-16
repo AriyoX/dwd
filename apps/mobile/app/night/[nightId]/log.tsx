@@ -38,7 +38,7 @@ export default function LogScreen() {
       sheetTitle={custom ? 'Custom drink' : 'Log drink'}
       scrollRef={scroll}
       footer={
-        !custom && access?.canLog ? (
+        !custom && access?.canEdit ? (
           <PrimaryButton
             label="Custom drink"
             icon="add-outline"
@@ -61,7 +61,7 @@ export default function LogScreen() {
             <Text style={typography.sectionTitle}>For {target.displayName}</Text>
           ) : null}
           {logging.issue ? <Notice dismissible error message={logging.issue} /> : null}
-          {custom ? (
+          {custom && access.canEdit ? (
             <CustomDrinkForm
               key={target.id}
               busy={logging.busy}
@@ -76,7 +76,7 @@ export default function LogScreen() {
               {target.planItems.some((p) => !p.archivedAt) ? (
                 <View style={{ gap: 12 }}>
                   <Text accessibilityRole="header" style={typography.sectionTitle}>
-                    Your plan
+                    {access.canEdit ? 'Your plan' : `${target.displayName}’s plan`}
                   </Text>
                   {target.planItems
                     .filter((p) => !p.archivedAt)
@@ -91,7 +91,24 @@ export default function LogScreen() {
                     ))}
                 </View>
               ) : null}
-              {recent.length ? (
+              {access.canEdit ? (
+                <PrimaryButton
+                  label="Edit plan"
+                  icon="create-outline"
+                  disabled={logging.busy}
+                  variant="secondary"
+                  onPress={() =>
+                    router.replace({
+                      pathname: `/night/${nightId}/plan`,
+                      params: { memberId: target.id },
+                    })
+                  }
+                />
+              ) : null}
+              {!access.canEdit && !planned.length ? (
+                <Notice message="This person has no planned drinks." />
+              ) : null}
+              {access.canEdit && recent.length ? (
                 <View style={{ gap: 12 }}>
                   <Text accessibilityRole="header" style={typography.sectionTitle}>
                     Recent drinks
@@ -107,20 +124,22 @@ export default function LogScreen() {
                   ))}
                 </View>
               ) : null}
-              <View style={{ gap: 12 }}>
-                <Text accessibilityRole="header" style={typography.sectionTitle}>
-                  Choose a drink
-                </Text>
-                {presets.map((preset) => (
-                  <DrinkLogButton
-                    key={preset.id}
-                    label={preset.label}
-                    detail={`${preset.volumeMl} ml · ${preset.abvPercent}%${preset.estimate ? ' · estimate' : ''}`}
-                    busy={logging.busy}
-                    onPress={() => void logging.log(target.id, { customDrink: preset })}
-                  />
-                ))}
-              </View>
+              {access.canEdit && (
+                <View style={{ gap: 12 }}>
+                  <Text accessibilityRole="header" style={typography.sectionTitle}>
+                    Choose a drink
+                  </Text>
+                  {presets.map((preset) => (
+                    <DrinkLogButton
+                      key={preset.id}
+                      label={preset.label}
+                      detail={`${preset.volumeMl} ml · ${preset.abvPercent}%${preset.estimate ? ' · estimate' : ''}`}
+                      busy={logging.busy}
+                      onPress={() => void logging.log(target.id, { customDrink: preset })}
+                    />
+                  ))}
+                </View>
+              )}
             </>
           )}
         </>

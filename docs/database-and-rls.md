@@ -14,6 +14,8 @@ volume_ml × (abv_percent / 100) × 0.789
 
 Historical label/category/volume/ABV snapshots are immutable. Plan edits archive current rows and insert versions. Current plan calculations use only active versions; a delayed log may reference the exact version valid at `consumed_at`.
 
+`set_night_log_permission` grants or revokes access from the current account to another active member of the same night. The host already has access. Leaving clears grants in both directions. Snapshot fields describe only the viewer’s own relationships. A helper cannot change the plan or add custom drinks. Corrections use the existing time window, and helpers can only undo entries they created while they still have access.
+
 Every log target has a composite foreign key back to `(night_id, night_member_id)`. Plan references use `(night_member_id, plan_item_id)`. Unique actor/idempotency constraints make retries safe. Water remains a separate activity and never changes ethanol totals.
 
 ## Critical RPCs
@@ -37,24 +39,25 @@ All write-capable RPCs validate `auth.uid()`. The anonymous preview is the only 
 
 ## Permission matrix
 
-| Capability                      | Host account               | Account participant | Guest manager            | Non-member        | Unauthenticated   |
-| ------------------------------- | -------------------------- | ------------------- | ------------------------ | ----------------- | ----------------- |
-| Read active shared night        | Yes                        | Yes                 | Through host membership  | No                | No                |
-| Read active night after leaving | No                         | No                  | N/A                      | No                | No                |
-| Edit own account plan           | Yes                        | Yes                 | Yes, as own account      | No                | No                |
-| Edit another account plan       | No                         | No                  | No                       | No                | No                |
-| Log/correct own activity        | Yes                        | Yes                 | Yes, as own account      | No                | No                |
-| Log/correct managed guest       | Yes                        | No                  | Host is the sole manager | No                | No                |
-| Create/remove managed guest     | Yes                        | No                  | Host only                | No                | No                |
-| Edit another account log        | No                         | No                  | No                       | No                | No                |
-| View group alerts               | Yes                        | Yes                 | Yes                      | No                | No                |
-| View private account alert      | Only own                   | Only own            | Only own                 | No                | No                |
-| View private guest alert        | If managing guest          | No                  | Yes                      | No                | No                |
-| Create/rotate/revoke invite     | Yes                        | No                  | Host only                | No                | No                |
-| Preview valid invite            | Safe preview               | Safe preview        | Safe preview             | Safe preview      | Safe preview      |
-| Redeem invite                   | Idempotent existing member | Yes                 | As account               | No membership yet | Must authenticate |
-| Extend/end active night         | Yes                        | No                  | Host only                | No                | No                |
-| Leave active night              | No; must end               | Yes                 | Host cannot leave        | N/A               | N/A               |
+| Capability                                          | Host account               | Account participant | Guest manager            | Non-member        | Unauthenticated   |
+| --------------------------------------------------- | -------------------------- | ------------------- | ------------------------ | ----------------- | ----------------- |
+| Read active shared night                            | Yes                        | Yes                 | Through host membership  | No                | No                |
+| Read active night after leaving                     | No                         | No                  | N/A                      | No                | No                |
+| Edit own account plan                               | Yes                        | Yes                 | Yes, as own account      | No                | No                |
+| Edit another account plan                           | No                         | No                  | No                       | No                | No                |
+| Log/correct own activity                            | Yes                        | Yes                 | Yes, as own account      | No                | No                |
+| Log planned drinks and chasers for another account  | Yes                        | With a grant        | As host                  | No                | No                |
+| Log/correct managed guest                           | Yes                        | No                  | Host is the sole manager | No                | No                |
+| Create/remove managed guest                         | Yes                        | No                  | Host only                | No                | No                |
+| Edit entries by another person on their own account | No                         | No                  | No                       | No                | No                |
+| View group alerts                                   | Yes                        | Yes                 | Yes                      | No                | No                |
+| View private account alert                          | Only own                   | Only own            | Only own                 | No                | No                |
+| View private guest alert                            | If managing guest          | No                  | Yes                      | No                | No                |
+| Create/rotate/revoke invite                         | Yes                        | No                  | Host only                | No                | No                |
+| Preview valid invite                                | Safe preview               | Safe preview        | Safe preview             | Safe preview      | Safe preview      |
+| Redeem invite                                       | Idempotent existing member | Yes                 | As account               | No membership yet | Must authenticate |
+| Extend/end active night                             | Yes                        | No                  | Host only                | No                | No                |
+| Leave active night                                  | No; must end               | Yes                 | Host cannot leave        | N/A               | N/A               |
 
 “Guest manager” is not a second independent role in this MVP: it is the host acting on a guest whose `managed_by_user_id` equals the host.
 

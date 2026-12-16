@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   availableQuickEntries,
   quickCountLabel,
+  quickShotLabel,
   quickLinkedNight,
   unresolvedQuickTransfers,
   type ActiveNightSummary,
@@ -167,8 +168,10 @@ function Transfer({ store }: { store: QuickLogStore }) {
       <h1>Add to a night</h1>
       <Card className="stack">
         <h2>{quickCountLabel(entries)}</h2>
+        {quickShotLabel(entries) && <p>{quickShotLabel(entries)}</p>}
         <p className="muted small">
-          Earlier drinks keep their counts. New drinks will use your night’s plan.
+          The group will see these counts. Earlier drinks have no size or strength. New drinks use
+          your night’s plan.
         </p>
         {availableQuickEntries(quick).length > 500 ? (
           <p className="muted small">
@@ -214,6 +217,8 @@ function Transfer({ store }: { store: QuickLogStore }) {
                 {busy ? 'Adding…' : pending ? 'Check saved logs' : 'Add my logs'}
               </Button>
             </Card>
+          ) : nightId && !pending && !issue ? (
+            <p role="status">Opening night…</p>
           ) : pending ? (
             <Button
               type="button"

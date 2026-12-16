@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { History } from 'lucide-react';
-import { quickCounts, quickTotalsLabel, quickMainDrink, type MemberSnapshot } from '@dwd/core';
+import { quickCounts, quickMainDrink, type MemberSnapshot } from '@dwd/core';
 import type { PendingDrinkLog } from '@dwd/contracts';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { QuickLogAds } from './floating-ads';
+import { SessionTally } from './session-tally';
 import { QuickLogControls } from './log-controls';
 import styles from './quick-log.module.css';
 import { useBrowserQuickLog } from './provider';
@@ -78,27 +79,27 @@ export function LinkedControls({
           Home
         </Link>
       </header>
-      <Link replace className="card row-between" href={`/night/${nightId}`}>
+      <Link replace className={`row-between ${styles['nightLink']}`} href={`/night/${nightId}`}>
         <strong>{title}</strong>
         <span className="pill">{active ? 'Linked' : 'Ended'}</span>
       </Link>
-      <div className={styles['totals']}>
-        <strong className={styles['summary']}>
-          {quickTotalsLabel(
-            member.drinkLogs.filter((entry) => !entry.deletedAt).length +
-              earlier.drink +
-              queued.filter((entry) => entry.kind === 'alcohol').length,
-            member.waterLogs.filter((entry) => !entry.deletedAt).length +
-              earlier.chaser +
-              queued.filter((entry) => entry.kind === 'water').length,
-          )}
-        </strong>
-        <span className="muted small">
-          {controls.finished ? 'Quick Log finished' : 'Your total for this night'}
-        </span>
-      </div>
+      <SessionTally
+        scope="Your total for this night"
+        status={controls.finished ? 'Quick Log finished' : undefined}
+        drinks={
+          member.drinkLogs.filter((entry) => !entry.deletedAt).length +
+          earlier.drink +
+          queued.filter((entry) => entry.kind === 'alcohol').length
+        }
+        chasers={
+          member.waterLogs.filter((entry) => !entry.deletedAt).length +
+          earlier.chaser +
+          queued.filter((entry) => entry.kind === 'water').length
+        }
+      />
       <QuickLogControls
         mainDrink={main}
+        onEditMain={onEditPlan}
         label={main ? `Log ${main.label}` : 'Choose a drink'}
         disabled={disabled}
         onLog={main ? onLog : onEditPlan}
@@ -107,9 +108,6 @@ export function LinkedControls({
         onChoose={onChoose}
       />
       <div className={styles['secondaryActions']}>
-        <Button type="button" variant="ghost" disabled={disabled} onClick={onEditPlan}>
-          Edit plan
-        </Button>
         <Button type="button" variant="secondary" disabled={disabled} onClick={onBottles}>
           Shared bottles
         </Button>

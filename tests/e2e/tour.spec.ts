@@ -150,11 +150,17 @@ test('contextual tour uses actual screens, interactive controls and isolated sam
   await page.getByRole('button', { name: 'Log Beer', exact: false }).click();
   await expect(page.locator('[data-testid="drink-count"]')).toHaveText('2');
   await expect(page.getByLabel('Change appearance', { exact: true })).toBeHidden();
-  await page.screenshot({ path: `.tmp/tour-${info.project.name}-logging.png` });
+  await expect(page.locator('.tour-spotlight')).toHaveCSS('border-radius', '50%');
+  await expect(card.getByRole('status')).toHaveText('2 drinks · 1 chaser');
+  await page.screenshot({
+    path: `.tmp/tour-${info.project.name}-logging.png`,
+    style: 'nextjs-portal { visibility: hidden; }',
+  });
   await card.getByRole('button', { name: 'Next', exact: true }).click();
   card = await coach(page, 'choices');
   await page.getByRole('button', { name: 'Chaser', exact: true }).click();
   await expect(page.locator('[data-tour="plan"]')).toContainText('2 chasers');
+  await expect(card.getByRole('status')).toHaveText('2 drinks · 2 chasers');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('[data-tour="plan"]')).toContainText('1 chaser');
   const chooseDrink = page.getByRole('button', { name: 'Choose another drink' });

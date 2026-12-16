@@ -2,11 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
-import type { NotificationEvent, NotificationPreferences } from '@dwd/core';
+import {
+  dailyReminderLabel,
+  dailyReminderDetail,
+  reminderLabels,
+  type NotificationEvent,
+  type NotificationPreferences,
+} from '@dwd/core';
 import { Button } from '@/components/ui/button';
 import { updateDisplayNameAction } from './actions';
 import {
   setReminderPauseAction,
+  setDailyReminderAction,
   updateNotificationPreferencesAction,
 } from '@/features/notifications/actions';
 import { BrowserNotificationSettings } from '@/features/notifications/browser-notification-settings';
@@ -111,9 +118,7 @@ export function NotificationSettings({
       const result = await setReminderPauseAction(minutes);
       if (!result.ok) throw new Error(result.error);
       setPreferences(result.data);
-      setMessage(
-        minutes === null ? 'Drink reminders resumed.' : 'Drink reminders paused for 1 hour.',
-      );
+      setMessage(minutes === null ? 'Reminders resumed.' : 'Reminders paused for 1 hour.');
     } catch {
       setSaveError(true);
       setMessage('Reminders could not be saved. Retry when connected.');
@@ -131,7 +136,10 @@ export function NotificationSettings({
     setSaving(true);
     setMessage(null);
     try {
-      const result = await updateNotificationPreferencesAction(next);
+      const result =
+        next.dailyTimezone !== previous.dailyTimezone
+          ? await setDailyReminderAction(next.dailyTimezone)
+          : await updateNotificationPreferencesAction(next);
       if (result.ok) {
         setPreferences(result.data);
         setMessage('Saved');
@@ -172,6 +180,29 @@ export function NotificationSettings({
         </h2>
         <BrowserNotificationSettings />
         <fieldset className="notification-options">
+          <legend>Quick Log</legend>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={Boolean(preferences.dailyTimezone)}
+              aria-describedby="daily-schedule"
+              disabled={saving}
+              onChange={(event) =>
+                void save({
+                  ...preferences,
+                  dailyTimezone: event.target.checked
+                    ? Intl.DateTimeFormat().resolvedOptions().timeZone
+                    : null,
+                })
+              }
+            />
+            {dailyReminderLabel}
+          </label>
+          <p className="muted small" id="daily-schedule">
+            {dailyReminderDetail(preferences.dailyTimezone)}
+          </p>
+        </fieldset>
+        <fieldset className="notification-options">
           <legend>Your group</legend>
           <label className="checkbox-row">
             <input
@@ -180,7 +211,7 @@ export function NotificationSettings({
               disabled={saving}
               onChange={() => toggle('groupAttentionEnabled')}
             />{' '}
-            A friend may need a check-in
+            {reminderLabels.groupAttentionEnabled}
           </label>
           <label className="checkbox-row">
             <input
@@ -189,7 +220,7 @@ export function NotificationSettings({
               disabled={saving}
               onChange={() => toggle('directCheckinsEnabled')}
             />{' '}
-            A friend checks in on me
+            {reminderLabels.directCheckinsEnabled}
           </label>
         </fieldset>
         <fieldset className="notification-options">
@@ -201,7 +232,7 @@ export function NotificationSettings({
               disabled={saving}
               onChange={() => toggle('personalPaceEnabled')}
             />{' '}
-            Remind me to take a break
+            {reminderLabels.personalPaceEnabled}
           </label>
           <label className="checkbox-row">
             <input
@@ -210,7 +241,7 @@ export function NotificationSettings({
               disabled={saving}
               onChange={() => toggle('plannedEndEnabled')}
             />{' '}
-            When my night is due to end
+            {reminderLabels.plannedEndEnabled}
           </label>
           <label className="checkbox-row">
             <input
@@ -219,7 +250,7 @@ export function NotificationSettings({
               disabled={saving}
               onChange={() => toggle('periodicWaterEnabled')}
             />{' '}
-            Remind me to add my drinks
+            {reminderLabels.periodicWaterEnabled}
           </label>
           {preferences.periodicWaterEnabled ? (
             <div className="field">
@@ -246,7 +277,7 @@ export function NotificationSettings({
           ) : null}
           {muted && preferences.remindersMutedUntil ? (
             <p className="info-box small" role="status">
-              Drink reminders paused until{' '}
+              Reminders paused until{' '}
               {new Date(preferences.remindersMutedUntil).toLocaleTimeString([], {
                 hour: 'numeric',
                 minute: '2-digit',
@@ -254,7 +285,7 @@ export function NotificationSettings({
               .
             </p>
           ) : null}
-          {preferences.periodicWaterEnabled || muted ? (
+          {preferences.periodicWaterEnabled || preferences.dailyTimezone || muted ? (
             <div className="row">
               {muted ? (
                 <Button
@@ -263,7 +294,7 @@ export function NotificationSettings({
                   disabled={saving}
                   onClick={() => void pause(null)}
                 >
-                  Resume drink reminders
+                  Resume reminders
                 </Button>
               ) : (
                 <Button

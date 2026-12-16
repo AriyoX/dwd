@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import type { NightPhoto } from '@dwd/core';
+import { MEMORY_REACTIONS, type MemoryReaction, type NightPhoto } from '@dwd/core';
 import { ContentControls } from '@/features/support/content-controls';
 
 export type VisiblePhoto = NightPhoto & { url: string };
@@ -8,12 +8,16 @@ export function PhotoCollection({
   photos,
   currentUserId,
   deleting = null,
+  onReact,
+  reacting,
   onView,
   onDelete,
 }: {
   photos: VisiblePhoto[];
   currentUserId: string;
   deleting?: string | null;
+  onReact?: ((id: string, reaction: MemoryReaction | null) => Promise<void>) | undefined;
+  reacting?: boolean;
   onView: (id: string) => void;
   onDelete: (photo: VisiblePhoto) => void;
 }) {
@@ -62,6 +66,38 @@ export function PhotoCollection({
               : 'Only you can see this photo until it has been reviewed.'}
           </p>
         ) : null}
+        {photo.moderationStatus === 'approved' && (
+          <div
+            className="memory-reactions"
+            role="group"
+            aria-label={`Reactions to ${photo.uploaderName}’s photo`}
+          >
+            {MEMORY_REACTIONS.map(({ id, emoji, label }) => {
+              const count = photo.reactions?.[id] ?? 0;
+              const selected = photo.myReaction === id;
+              if (!onReact)
+                return count ? (
+                  <span key={id} aria-label={`${label}, ${count}`}>
+                    {emoji} {count}
+                  </span>
+                ) : null;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="button button-ghost"
+                  aria-label={`${label}, ${count}`}
+                  aria-pressed={selected}
+                  disabled={reacting}
+                  onClick={() => void onReact(photo.id, selected ? null : id)}
+                >
+                  {emoji}
+                  {count ? ` ${count}` : ''}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <ContentControls
           nightId={photo.nightId}
           photoId={photo.id}

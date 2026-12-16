@@ -1,5 +1,6 @@
 import type { CalendarRegion, CountryCode } from '../config/countries';
 import type { NightQuickLog } from '../quick-log/quick-log';
+import type { MemoryReaction } from '../config/constants';
 
 export type DrinkCategory = 'beer' | 'wine' | 'spirit' | 'cocktail' | 'other';
 export type NightStatus = 'active' | 'ended';
@@ -32,6 +33,9 @@ export interface NightEndTimeChange {
 }
 
 export interface NightMember {
+  /** Explicit grants relative to the signed-in member, scoped to this night. */
+  loggingGrantedToMe?: boolean;
+  canLogForMe?: boolean;
   id: string;
   nightId: string;
   userId: string | null;
@@ -96,7 +100,15 @@ export interface WaterLog {
   deletedAt: string | null;
 }
 
+export interface NightMemoryStatus {
+  active: boolean;
+  uploaded: number;
+  promptAt: string | null;
+}
+
 export interface NightPhoto {
+  reactions?: Partial<Record<MemoryReaction, number>>;
+  myReaction?: MemoryReaction | null;
   moderationStatus?: 'pending' | 'approved' | 'rejected';
   id: string;
   nightId: string;
@@ -166,6 +178,7 @@ export type NotificationEventType =
   | 'personal_pace'
   | 'planned_end'
   | 'periodic_water'
+  | 'daily_checkin'
   | 'preplot';
 
 export interface PreplotPreferences {
@@ -177,6 +190,7 @@ export interface PreplotPreferences {
 }
 
 export interface NotificationPreferences {
+  dailyTimezone: string | null;
   groupAttentionEnabled: boolean;
   directCheckinsEnabled: boolean;
   personalPaceEnabled: boolean;

@@ -1,8 +1,14 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Text } from 'react-native';
-import type { NotificationPreferences } from '@dwd/core';
+import {
+  dailyReminderLabel,
+  dailyReminderDetail,
+  reminderLabels,
+  type NotificationPreferences,
+} from '@dwd/core';
 import {
   getNotificationPreferences,
+  setDailyReminder,
   setReminderPause,
   updateNotificationPreferences,
   getPreplotPreferences,
@@ -17,18 +23,25 @@ import { useNightAction } from '@/hooks/use-night-action';
 import { useNow } from '@/hooks/use-night';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useTheme } from '@/providers/theme-provider';
-import { useRouter } from 'expo-router';
+import { useNotifications } from '@/providers/notifications-provider';
+import { NavigationRow } from '@/components/navigation-row';
+import { deviceNotificationStatus } from '@/lib/native-notifications';
 import { CampaignCountrySettings } from '@/components/campaign-country-settings';
 
 export default function RemindersScreen() {
   const { session } = useSupabase();
   const router = useRouter();
+  const push = useNotifications();
   const query = useAccountQuery(getNotificationPreferences);
   return (
     <Screen insetTop={false} sheetTitle="Reminders">
       <Stack.Screen options={{ title: 'Reminders' }} />
-      <PreplotControls key={session?.user.id} />
-      <CampaignCountrySettings key={`country:${session?.user.id}`} />
+      <NavigationRow
+        label="Notifications & inbox"
+        detail={deviceNotificationStatus(push)}
+        icon="notifications-outline"
+        onPress={() => router.push('/notifications')}
+      />
       {!query.data ? (
         query.issue ? (
           <RetryPanel issue={query.issue} retry={() => void query.refresh()} />
@@ -38,12 +51,7 @@ export default function RemindersScreen() {
       ) : (
         <ReminderControls key={session?.user.id} initial={query.data} refresh={query.refresh} />
       )}
-      <PrimaryButton
-        label="Notifications & inbox"
-        icon="notifications-outline"
-        variant="quiet"
-        onPress={() => router.push('/notifications')}
-      />
+      <CampaignCountrySettings key={`country:${session?.user.id}`} />
     </Screen>
   );
 }
@@ -66,7 +74,7 @@ function PreplotControls() {
         Before you head out
       </Text>
       <SettingsRow
-        label="Night reminders"
+        label="Weekend and holiday reminders"
         value={preferences.enabled}
         disabled={action.busy}
         onChange={(enabled) => {
@@ -117,12 +125,30 @@ function ReminderControls({
   return (
     <>
       <Panel>
+        <SettingsRow
+          label={dailyReminderLabel}
+          value={Boolean(preferences.dailyTimezone)}
+          disabled={action.busy}
+          onChange={(enabled) => {
+            if (client)
+              void action.run(() =>
+                setDailyReminder(
+                  client,
+                  enabled ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+                ),
+              );
+          }}
+        />
+        <Text style={typography.body}>{dailyReminderDetail(preferences.dailyTimezone)}</Text>
+      </Panel>
+      {!preferences.dailyTimezone ? <PreplotControls /> : null}
+      <Panel>
         <Text accessibilityRole="header" style={typography.sectionTitle}>
           Log reminders
         </Text>
         <Notice message="A nudge when you haven’t logged for a while. Settings apply to your account across devices." />
         <SettingsRow
-          label="Remind me to log"
+          label={reminderLabels.periodicWaterEnabled}
           value={preferences.periodicWaterEnabled}
           disabled={action.busy}
           onChange={(periodicWaterEnabled) => save({ periodicWaterEnabled })}
@@ -143,9 +169,9 @@ function ReminderControls({
             message={`Paused until ${new Date(preferences.remindersMutedUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
           />
         ) : null}
-        {preferences.periodicWaterEnabled || paused ? (
+        {preferences.periodicWaterEnabled || preferences.dailyTimezone || paused ? (
           <PrimaryButton
-            label={paused ? 'Resume log reminders' : 'Pause for 1 hour'}
+            label={paused ? 'Resume reminders' : 'Pause for 1 hour'}
             icon={paused ? 'play-outline' : 'pause-outline'}
             variant="secondary"
             busy={action.busy}
@@ -153,7 +179,7 @@ function ReminderControls({
               if (client)
                 void action.run(
                   () => setReminderPause(client, paused ? null : 60),
-                  paused ? 'Log reminders resumed.' : 'Log reminders paused for 1 hour.',
+                  paused ? 'Reminders resumed.' : 'Reminders paused for 1 hour.',
                 );
             }}
           />
@@ -164,25 +190,25 @@ function ReminderControls({
           Other reminders
         </Text>
         <SettingsRow
-          label="Group check-ins"
+          label={reminderLabels.groupAttentionEnabled}
           value={preferences.groupAttentionEnabled}
           disabled={action.busy}
           onChange={(groupAttentionEnabled) => save({ groupAttentionEnabled })}
         />
         <SettingsRow
-          label="Check-ins from friends"
+          label={reminderLabels.directCheckinsEnabled}
           value={preferences.directCheckinsEnabled}
           disabled={action.busy}
           onChange={(directCheckinsEnabled) => save({ directCheckinsEnabled })}
         />
         <SettingsRow
-          label="Pace reminders"
+          label={reminderLabels.personalPaceEnabled}
           value={preferences.personalPaceEnabled}
           disabled={action.busy}
           onChange={(personalPaceEnabled) => save({ personalPaceEnabled })}
         />
         <SettingsRow
-          label="End-of-night reminder"
+          label={reminderLabels.plannedEndEnabled}
           value={preferences.plannedEndEnabled}
           disabled={action.busy}
           onChange={(plannedEndEnabled) => save({ plannedEndEnabled })}

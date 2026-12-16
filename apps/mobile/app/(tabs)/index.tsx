@@ -28,8 +28,6 @@ export default function TonightScreen() {
   return (
     <TourScreen
       route="/"
-      footer={<QuickLogSuggestion />}
-      floatingFooter
       refreshControl={
         status === 'signed-in' ? (
           <RefreshControl
@@ -54,11 +52,14 @@ export default function TonightScreen() {
         </Text>
       </View>
       <ScreenHeading title="Tonight" />
+      <QuickLogSuggestion resumeOnly />
       {status === 'signed-in' ? (
         <View style={{ gap: 12 }}>
-          <Text accessibilityRole="header" style={typography.sectionTitle}>
-            Active nights
-          </Text>
+          {nights?.length ? (
+            <Text accessibilityRole="header" style={typography.sectionTitle}>
+              Active nights
+            </Text>
+          ) : null}
           {issue ? (
             cached ? (
               <Notice message={issue} />
@@ -68,13 +69,6 @@ export default function TonightScreen() {
           ) : null}
           {!nights && loading ? (
             <LoadingPanel />
-          ) : nights?.length === 0 ? (
-            <View
-              style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12 }}
-            >
-              <Ionicons name="moon-outline" size={22} color={colors.muted} accessible={false} />
-              <Notice message="No active nights yet" />
-            </View>
           ) : (
             nights?.map((night) => (
               <Action
@@ -125,9 +119,6 @@ export default function TonightScreen() {
                       minute: '2-digit',
                     })}
                   </Text>
-                  <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
-                    Open night
-                  </Text>
                 </View>
                 <Ionicons
                   name="chevron-forward"
@@ -153,21 +144,9 @@ export default function TonightScreen() {
             </TourTarget>
           ) : (
             <Panel
-              style={{ backgroundColor: colors.surface, padding: 24, gap: 8, overflow: 'hidden' }}
+              style={{ backgroundColor: colors.surface, padding: 16, gap: 8, overflow: 'hidden' }}
             >
-              <Text
-                accessibilityRole="header"
-                style={{
-                  color: colors.text,
-                  fontSize: 28,
-                  lineHeight: 33,
-                  letterSpacing: -0.8,
-                  fontWeight: '600',
-                }}
-              >
-                Ready for tonight?
-              </Text>
-              <NightArtwork compact={Boolean(nights?.length)} />
+              <NightArtwork compact />
               <TourTarget id="start">
                 <PrimaryButton
                   label="Start Tonight"
@@ -197,23 +176,7 @@ export default function TonightScreen() {
               <Ionicons name="arrow-forward" size={20} color={colors.primary} accessible={false} />
             </Action>
           </TourTarget>
-          {/* <Panel style={{ paddingVertical: 4, gap: 0 }}>
-            <NavigationRow
-              label="Notifications"
-              icon="notifications-outline"
-              onPress={() => router.push('/notifications')}
-            />
-            <NavigationRow
-              label="Entries & memories"
-              icon="time-outline"
-              onPress={() => router.push('/history')}
-            />
-            <NavigationRow
-              label="Settings"
-              icon="settings-outline"
-              onPress={() => router.push('/account')}
-            />
-          </Panel> */}
+          {nights?.length === 0 ? <Text style={typography.body}>No active nights yet.</Text> : null}
         </View>
       ) : status === 'loading' ? (
         <LoadingPanel />

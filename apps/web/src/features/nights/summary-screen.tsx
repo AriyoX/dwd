@@ -11,19 +11,16 @@ import {
 } from '@dwd/core';
 import { Card } from '@/components/ui/card';
 import { Wordmark } from '@/components/layout/wordmark';
-import { MemoriesGallery } from '@/features/photos/memories-gallery';
 import { QuickNightActivity } from '@/features/quick-log/night-activity';
 
 export function SummaryScreen({
   snapshot,
   pendingEntries,
   sample = false,
-  photoGallery,
 }: {
   snapshot: NightSnapshot;
   pendingEntries?: ReactNode;
   sample?: boolean;
-  photoGallery?: ReactNode;
 }) {
   const finalWasExtended = snapshot.night.endsAt !== snapshot.night.initialEndsAt;
   const personal = snapshot.historyScope === 'personal';
@@ -55,10 +52,6 @@ export function SummaryScreen({
             <p className="muted small">This recap shows your own drinks and plans.</p>
           ) : null}
         </header>
-        {photoGallery ??
-          (sample ? null : (
-            <MemoriesGallery nightId={snapshot.night.id} currentUserId={snapshot.currentUserId} />
-          ))}
         <Card className="stack recap-timeline">
           <h2 className="section-title">
             <Clock3 size={19} aria-hidden="true" /> How the night went

@@ -1,0 +1,38 @@
+We’ve moved to dwd.ug
+
+Replace your dwdug.vercel.app bookmark with dwd.ug and sign in with your usual account. Your synced history is already there.
+
+From end-of-year parties to catching up with old friends, December gets busy. If you’re drinking, use Quick Log to keep track of your drinks and chasers as you go.
+
+Open dwd.ug
+https://dwd.ug/
+
+Before you switch
+
+Let any pending entries sync on the old site. If you logged as a guest, use your original browser while signed out to download your guest logs and then restore them on dwd.ug. Keep the file private and check your history before removing the old app.
+
+Download guest logs
+https://dwdug.vercel.app/quick-log/move
+
+Restore guest logs
+https://dwd.ug/quick-log/move
+
+If you installed the web app or allowed notifications on the old site, set them up again at the new address.
+https://dwd.ug/account#notifications
+
+What’s in this update
+
+01  Quick Log at a glance
+See separate drink and chaser totals. You can also opt in to a daily check-in at 6 pm.
+
+02  A mate can help you log
+Give a friend permission to log for you during a shared night. You can turn it off at any time.
+
+03  Memories during the night
+Add photos when prompted and react to approved pictures while the night is active. After it ends, find the album in History.
+
+Get help with the move
+https://dwd.ug/feedback
+
+Reminder settings
+https://dwd.ug/account#notifications

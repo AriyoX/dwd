@@ -1,3 +1,4 @@
+import { approveMemory, openMemoryInterval } from './memory-fixture';
 import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { test, expect, type Page } from '@playwright/test';
@@ -32,6 +33,59 @@ async function snapshot(client: SupabaseClient<Database>, nightId: string) {
   if (error) throw error;
   return data as unknown as NightSnapshot;
 }
+
+test('notification guidance returns after a day without requesting permission on load', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!process.env['E2E_SUPABASE_PUBLISHABLE_KEY'], 'Local backend required.');
+  await context.addInitScript(() => {
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: {
+        permission: 'denied',
+        requestPermission() {
+          localStorage.setItem('unexpected-request', 'true');
+          return Promise.resolve('denied');
+        },
+      },
+    });
+    Object.defineProperty(window, 'PushManager', { configurable: true, value: Object });
+  });
+  await login(page, await account('Setup'));
+  const banner = page.getByRole('complementary', { name: 'Install dwd' });
+  await expect(banner).toBeVisible();
+  await banner.screenshot({ path: `.tmp/ui-review/${info.project.name}-setup-hint.png` });
+  await banner.getByRole('button', { name: 'Not now' }).click();
+  await page.goto('/history');
+  await expect(page.getByRole('heading', { name: /Night history/ })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await page.evaluate(() =>
+    localStorage.setItem('dwd:install-dismissed-at:v2', String(Date.now() - 86_400_001)),
+  );
+  await page.reload();
+  await expect(banner).toBeVisible();
+  await banner.getByRole('button', { name: /allow notifications|Set up notifications/i }).click();
+  const setup = page.getByRole('dialog', { name: 'Set up notifications' });
+  await expect(setup).toBeVisible();
+  if (info.project.name === 'desktop') {
+    await expect(setup).toContainText('site settings');
+    await expect(setup).toContainText('Use dwd on your phone');
+  } else {
+    await expect(setup).toContainText('Add to Home Screen');
+    await expect(setup.getByRole('link', { name: 'Open the installed dwd app' })).toHaveAttribute(
+      'href',
+      'dwd://quick-log',
+    );
+  }
+  await expect(setup.getByRole('button', { name: 'Enable reminders', exact: true })).toHaveCount(0);
+  await expect(page.locator('body')).toHaveJSProperty(
+    'scrollWidth',
+    info.project.use.viewport?.width,
+  );
+  expect(await page.evaluate(() => localStorage.getItem('unexpected-request'))).toBeNull();
+  await setup.screenshot({ path: `.tmp/ui-review/${info.project.name}-setup-dialog.png` });
+});
 
 test('device notification setup retries, persists, turns off and new alcohol plans start blank', async ({
   page,
@@ -124,6 +178,14 @@ test('device notification setup retries, persists, turns off and new alcohol pla
     .toBe(0);
   await page.reload();
   await expect(enable).toBeEnabled();
+  const daily = page.getByLabel('Daily Quick Log check-in at 6 pm', { exact: true });
+  await expect(daily).not.toBeChecked();
+  await daily.check();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(daily).toBeChecked();
+  await daily.uncheck();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByLabel('Remind me to take a break', { exact: true }).check();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByLabel('Remind me to add my drinks', { exact: true }).check();
@@ -153,10 +215,8 @@ test('device notification setup retries, persists, turns off and new alcohol pla
     'false',
   );
   await page.getByRole('button', { name: 'Plan drinks', exact: true }).click();
-  await expect(page.getByRole('option', { name: 'Choose a drink', exact: true })).toHaveAttribute(
-    'value',
-    '',
-  );
+  await expect(page.getByRole('button', { name: 'Shot', exact: true })).toBeVisible();
+  await expect(page.locator('.plan-item')).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Plan drinks', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start night', exact: true })).toHaveCount(0);
@@ -297,7 +357,7 @@ test('catch-up keeps every missed entry through warnings, refresh and offline re
   }
 });
 
-test('completed-night memories upload privately and remain uploader-deletable', async ({
+test('active memories prompt again, allow reactions and remain viewable in history', async ({
   page,
   context,
 }, info) => {
@@ -318,12 +378,21 @@ test('completed-night memories upload privately and remain uploader-deletable', 
   try {
     await login(page, host);
     await page.goto(`/night/${nightId}`);
-    await page.getByRole('button', { name: 'Manage', exact: true }).click();
-    await page.getByRole('button', { name: 'End night and view summary' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'End night', exact: true }).click();
-    await expect(page).toHaveURL(`/night/${nightId}/summary`);
-    await expect(page.getByRole('heading', { name: 'Photos & memories' })).toBeVisible();
-    await observer.goto(`/night/${nightId}/summary`);
+    const prompt = page.getByRole('link', { name: 'Add a photo', exact: true });
+    await expect(page.getByRole('link', { name: 'Memories', exact: true })).toBeVisible();
+    await expect(prompt).toHaveCount(0);
+    openMemoryInterval(nightId);
+    await page.reload();
+    await expect(prompt).toBeVisible();
+    await page.locator('.memory-invite').getByRole('button', { name: 'Not now' }).click();
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Memories', exact: true })).toBeVisible();
+    await expect(prompt).toHaveCount(0);
+    openMemoryInterval(nightId, 125);
+    await page.reload();
+    await prompt.click();
+    await expect(page.getByRole('heading', { name: 'Memories' })).toBeVisible();
+    await observer.goto(`/night/${nightId}/photos`);
     await expect(observer.getByText('No photos yet', { exact: true })).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'memory.png',
@@ -361,6 +430,33 @@ test('completed-night memories upload privately and remain uploader-deletable', 
     await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();
     await page.getByRole('button', { name: 'Close dialog' }).click();
 
+    await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toHaveCount(0);
+    approveMemory(nightId);
+    await page.reload();
+    await page.getByRole('button', { name: 'Love, 0' }).click();
+    await expect(page.getByRole('button', { name: 'Love, 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Laugh, 0' }).click();
+    await expect(page.getByRole('button', { name: 'Laugh, 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByRole('button', { name: 'Love, 0' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await page.getByRole('link', { name: 'Tonight', exact: true }).click();
+    await page.getByRole('button', { name: 'Manage', exact: true }).click();
+    await page.getByRole('button', { name: 'End night and view summary' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'End night', exact: true }).click();
+    await expect(page).toHaveURL(`/night/${nightId}/summary`);
+    await expect(page.locator('.memories')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Night history' }).click();
+    await page.getByRole('link', { name: /Memories from Memory night/ }).click();
+    await expect(page.getByRole('button', { name: 'Delete your photo' })).toBeVisible();
+    await expect(page.locator('input[type=file]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Delete your photo' }).click();
     await expect(page.getByRole('img', { name: 'Uploaded by Photo Host' })).toHaveCount(0);
     // A previously issued URL must no longer retrieve a deleted object. Merely

@@ -1,6 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, NightPhoto } from '@dwd/core';
-import { unwrapRpc } from '../shared/rpc';
+import type { Database, MemoryReaction, NightMemoryStatus, NightPhoto } from '@dwd/core';
+import { DataAccessError, unwrapRpc } from '../shared/rpc';
+
+export async function getNightMemoryStatus(client: SupabaseClient<Database>, nightId: string) {
+  const { data, error } = await client.rpc('get_night_memory_status', { p_night_id: nightId });
+  return unwrapRpc<NightMemoryStatus>(data, error);
+}
+
+export async function setNightPhotoReaction(
+  client: SupabaseClient<Database>,
+  nightId: string,
+  photoId: string,
+  reaction: MemoryReaction | null,
+) {
+  const { error } = await client.rpc('set_night_photo_reaction', {
+    p_night_id: nightId,
+    p_photo_id: photoId,
+    p_reaction: reaction,
+  });
+  if (error) throw new DataAccessError(error.message, error.code);
+}
 
 export async function getNightPhotos(
   client: SupabaseClient<Database>,

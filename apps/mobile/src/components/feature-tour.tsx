@@ -221,12 +221,22 @@ export function FeatureTour({
           backgroundColor: colors.surface,
           borderRadius: 24,
         }}
-        contentContainerStyle={{ padding: 20, gap: 14 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 18, gap: 10 }}
         onContentSizeChange={(_w, h) => setCardHeight(h)}
       >
-        <Text style={{ color: colors.muted, fontSize: 13 }}>
-          {index + 1} of {FEATURE_TOUR_STEPS.length}
-        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Text style={{ color: colors.muted, fontSize: 13 }}>
+            {index + 1} of {FEATURE_TOUR_STEPS.length}
+          </Text>
+          <PrimaryButton label="Skip tour" variant="quiet" onPress={onFinish} />
+        </View>
         <Text
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
@@ -257,7 +267,6 @@ export function FeatureTour({
             />
           </View>
         </View>
-        <PrimaryButton label="Skip tour" variant="quiet" onPress={onFinish} />
       </ScrollView>
     </View>
   );
