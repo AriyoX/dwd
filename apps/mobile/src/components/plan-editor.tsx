@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   DRINK_PRESETS,
@@ -9,7 +10,7 @@ import {
 } from '@dwd/core';
 import { useTheme } from '@/providers/theme-provider';
 import { Choice } from './choice';
-import { Action, PrimaryButton } from './primary-button';
+import { Action } from './primary-button';
 import { Notice, Panel } from './screen';
 import { CustomDrinkForm } from './custom-drink-form';
 import { DrinkQuantity } from './drink-quantity';
@@ -31,7 +32,8 @@ export function PlanEditor({
 }) {
   const { colors, typography } = useTheme();
   const [editing, setEditing] = useState<number | 'new' | null>(null);
-  const controlsDisabled = disabled;
+  const { fontScale } = useWindowDimensions();
+  const option = { flexGrow: 1, flexShrink: 1, flexBasis: 136 * fontScale };
   function editItem(value: typeof editing) {
     setEditing(value);
     onEditingChange?.(value !== null);
@@ -66,6 +68,13 @@ export function PlanEditor({
       })),
     );
   }
+  function changeQuantity(index: number, change: -1 | 1) {
+    onChange(
+      items.map((item, i) =>
+        i === index ? { ...item, plannedQuantity: item.plannedQuantity + change } : item,
+      ),
+    );
+  }
   if (editing !== null) {
     return (
       <CustomPlanItem
@@ -79,8 +88,8 @@ export function PlanEditor({
   }
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <View style={option}>
           <Choice
             compact
             label="Plan drinks"
@@ -89,7 +98,7 @@ export function PlanEditor({
             onPress={() => onModeChange('drinks')}
           />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={option}>
           <Choice
             compact
             label="Chaser only"
@@ -101,139 +110,139 @@ export function PlanEditor({
       </View>
       {mode === 'drinks' ? (
         <>
-          <Text style={typography.sectionTitle}>
+          <Text
+            accessibilityRole="header"
+            style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}
+          >
             {items.length
               ? `Add to plan · ${items.reduce((sum, p) => sum + p.plannedQuantity, 0)} planned`
               : 'Choose drinks'}
           </Text>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
             {DRINK_PRESETS.map((preset) => (
-              <View key={preset.id} style={{ flexGrow: 1, flexBasis: '46%' }}>
-                <PrimaryButton
-                  label={preset.label + (preset.estimate ? ' · estimate' : '')}
-                  icon="add-outline"
-                  variant="secondary"
-                  disabled={
-                    disabled || (items.length >= 20 && matchingPresetIndex(items, preset) === -1)
-                  }
-                  onPress={() => addPreset(preset)}
-                />
-              </View>
+              <AddDrink
+                key={preset.id}
+                label={preset.label}
+                estimate={preset.estimate === true}
+                disabled={
+                  disabled || (items.length >= 20 && matchingPresetIndex(items, preset) === -1)
+                }
+                onPress={() => addPreset(preset)}
+              />
             ))}
+            <AddDrink
+              label="Custom drink"
+              custom
+              disabled={disabled || items.length >= 20}
+              onPress={() => editItem('new')}
+            />
           </View>
-          <PrimaryButton
-            label="Add custom drink"
-            icon="add-outline"
-            variant="quiet"
-            disabled={disabled || items.length >= 20}
-            onPress={() => editItem('new')}
-          />
-          {items.length ? (
+          {items.length > 1 && (
             <Text style={typography.body}>The circle logs your main drink.</Text>
-          ) : null}
+          )}
           {items.map((item, index) => (
             <Panel
               key={item.id ?? `${item.label}:${index}`}
-              style={{
-                gap: 6,
-                padding: 14,
-                borderColor: item.isQuickLog ? colors.selectedBorder : colors.border,
-              }}
+              style={{ gap: 12, padding: 16, borderRadius: 18 }}
             >
-              <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
-                {item.label}
-              </Text>
-              <Text style={typography.body}>
-                {item.volumeMl} ml · {item.abvPercent}%
-                {item.sharedBottleId ? ' · shared bottle' : ''}
-              </Text>
               <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
+                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}
               >
-                <Action
-                  label={`Plan fewer ${item.label}`}
-                  disabled={controlsDisabled || item.plannedQuantity <= 1}
-                  onPress={() =>
-                    onChange(
-                      items.map((p, i) =>
-                        i === index ? { ...p, plannedQuantity: p.plannedQuantity - 1 } : p,
-                      ),
-                    )
-                  }
+                <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 110 * fontScale, gap: 3 }}>
+                  <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
+                    {item.label}
+                  </Text>
+                  <Text style={typography.body}>
+                    {item.volumeMl} ml · {item.abvPercent}%
+                    {item.sharedBottleId ? ' · shared bottle' : ''}
+                  </Text>
+                </View>
+                <View
                   style={{
-                    minHeight: 48,
-                    minWidth: 48,
+                    flexDirection: 'row',
+                    flexGrow: 1,
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 12,
                     backgroundColor: colors.surfaceSoft,
+                    borderRadius: 14,
                   }}
                 >
-                  <Text style={{ fontSize: 24, color: colors.text }}>−</Text>
-                </Action>
-                <Text
-                  accessibilityLabel={`${item.plannedQuantity} planned`}
-                  style={{ color: colors.text, fontSize: 18, flex: 1, textAlign: 'center' }}
-                >
-                  {item.plannedQuantity} planned
-                </Text>
-                <Action
-                  label={`Plan more ${item.label}`}
-                  disabled={controlsDisabled || item.plannedQuantity >= 50}
-                  onPress={() =>
-                    onChange(
-                      items.map((p, i) =>
-                        i === index ? { ...p, plannedQuantity: p.plannedQuantity + 1 } : p,
-                      ),
-                    )
-                  }
-                  style={{
-                    minHeight: 48,
-                    minWidth: 48,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 12,
-                    backgroundColor: colors.surfaceSoft,
-                  }}
-                >
-                  <Text style={{ fontSize: 24, color: colors.text }}>+</Text>
-                </Action>
+                  <Action
+                    label={`Plan fewer ${item.label}`}
+                    disabled={disabled || item.plannedQuantity <= 1}
+                    onPress={() => changeQuantity(index, -1)}
+                    style={{ alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name="remove" size={22} color={colors.primary} accessible={false} />
+                  </Action>
+                  <Text
+                    accessibilityLabel={`${item.plannedQuantity} planned`}
+                    style={{
+                      color: colors.text,
+                      fontSize: 18,
+                      fontWeight: '600',
+                      minWidth: 40,
+                      flexGrow: 1,
+                      textAlign: 'center',
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
+                    {item.plannedQuantity}
+                  </Text>
+                  <Action
+                    label={`Plan more ${item.label}`}
+                    disabled={disabled || item.plannedQuantity >= 50}
+                    onPress={() => changeQuantity(index, 1)}
+                    style={{ alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ionicons name="add" size={22} color={colors.primary} accessible={false} />
+                  </Action>
+                </View>
               </View>
-              <Choice
-                compact
-                label="Main drink"
-                selected={item.isQuickLog}
-                disabled={controlsDisabled}
-                onPress={() => onChange(items.map((p, i) => ({ ...p, isQuickLog: i === index })))}
-              />
               <View
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
+                  gap: 10,
                 }}
               >
-                {!item.sharedBottleId ? (
-                  <PrimaryButton
-                    label={`Edit ${item.label}`}
-                    variant="quiet"
-                    disabled={controlsDisabled}
-                    onPress={() => editItem(index)}
+                <Action
+                  label={`Main drink, ${item.label}`}
+                  selected={item.isQuickLog}
+                  disabled={disabled}
+                  onPress={() => onChange(items.map((p, i) => ({ ...p, isQuickLog: i === index })))}
+                  style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}
+                >
+                  <Ionicons
+                    name={item.isQuickLog ? 'radio-button-on' : 'radio-button-off'}
+                    color={colors.primary}
+                    size={20}
+                    accessible={false}
                   />
-                ) : null}
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>
+                    Main drink
+                  </Text>
+                </Action>
+                {!item.sharedBottleId && (
+                  <Action
+                    label={`Edit ${item.label}`}
+                    disabled={disabled}
+                    onPress={() => editItem(index)}
+                    style={{ alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
+                      Edit
+                    </Text>
+                  </Action>
+                )}
                 <Action
                   label={`Remove ${item.label} from plan`}
-                  disabled={controlsDisabled}
+                  disabled={disabled}
                   onPress={() => remove(index)}
-                  style={{ minHeight: 48, justifyContent: 'center' }}
+                  style={{ alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text style={{ color: colors.danger, fontSize: 15 }}>Remove from plan</Text>
+                  <Text style={{ color: colors.muted, fontSize: 15 }}>Remove</Text>
                 </Action>
               </View>
             </Panel>
@@ -242,6 +251,57 @@ export function PlanEditor({
         </>
       ) : null}
     </View>
+  );
+}
+
+function AddDrink({
+  label,
+  estimate,
+  custom,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  estimate?: boolean;
+  custom?: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <Action
+      label={custom ? 'Add custom drink' : label + (estimate ? ' · estimate' : '')}
+      disabled={disabled}
+      onPress={onPress}
+      containerStyle={{
+        flexBasis: custom ? '100%' : 128 * fontScale,
+        minWidth: '46%',
+        flexGrow: 1,
+        flexShrink: 1,
+      }}
+      style={{
+        flexGrow: 1,
+        minHeight: 52,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 14,
+        backgroundColor: colors.surface,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+      }}
+    >
+      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', flex: 1 }}>
+        {label}
+        {estimate ? (
+          <Text style={{ color: colors.muted, fontSize: 14, fontWeight: '400' }}> (estimate)</Text>
+        ) : null}
+      </Text>
+      <Ionicons name="add" size={20} color={colors.primary} accessible={false} />
+    </Action>
   );
 }
 

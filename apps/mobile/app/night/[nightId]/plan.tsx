@@ -20,16 +20,13 @@ export default function PlanScreen() {
   const { nightId, memberId } = useLocalSearchParams<{ nightId: string; memberId?: string }>();
   const { snapshot, issue, refresh } = useNight(nightId);
   const access = snapshot ? nightAccess(snapshot, memberId ?? snapshot.currentMemberId) : null;
+  const title =
+    access?.member && access.member.id !== snapshot?.currentMemberId
+      ? `${access.member.displayName}’s plan`
+      : 'Your plan';
   return (
-    <Screen insetTop={false} sheetTitle="Your plan">
-      <Stack.Screen
-        options={{
-          title:
-            access?.member && access.member.id !== snapshot?.currentMemberId
-              ? `${access.member.displayName}’s plan`
-              : 'Your plan',
-        }}
-      />
+    <Screen insetTop={false} sheetTitle={title} contentStyle={{ gap: 16 }}>
+      <Stack.Screen options={{ title }} />
       {!snapshot ? (
         issue ? (
           <RetryPanel issue={issue} retry={() => void refresh()} />

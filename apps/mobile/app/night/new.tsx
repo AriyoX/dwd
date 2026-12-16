@@ -229,15 +229,31 @@ function Setup({ owner }: { owner: string }) {
   }
   const zone = safeTimeZone(draft.timezone);
   const frozen = busy || Boolean(draft.attempt);
-  const steps = ['Your night', 'People & plans', 'Ready to start?'];
+  const steps = ['Night details', 'Your plan', 'Review night'];
   const updateGuest = (clientId: string, patch: Partial<NightDraft['guests'][number]>) =>
     edit({ guests: draft.guests.map((g) => (g.clientId === clientId ? { ...g, ...patch } : g)) });
   return (
-    <Screen insetTop={false} scrollRef={scrollRef}>
-      <View style={{ gap: 12 }}>
-        <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 14 }}>
-          Step {draft.step} of 3
-        </Text>
+    <Screen insetTop={false} scrollRef={scrollRef} contentStyle={{ gap: 20 }}>
+      <View style={{ gap: 16 }}>
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Night setup"
+          accessibilityValue={{ min: 1, max: 3, now: draft.step, text: `Step ${draft.step} of 3` }}
+          style={{ flexDirection: 'row', gap: 8 }}
+        >
+          {[1, 2, 3].map((step) => (
+            <View
+              key={step}
+              style={{
+                flex: 1,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: step <= draft.step ? colors.primary : colors.border,
+              }}
+            />
+          ))}
+        </View>
         <ScreenHeading title={steps[draft.step - 1] ?? 'Make a plan'} />
       </View>
       {restored || storageIssue ? (
@@ -270,7 +286,7 @@ function Setup({ owner }: { owner: string }) {
       {draft.attempt ? <Notice message="Try again to finish starting your night." /> : null}
       {draft.step === 1 ? (
         <>
-          <Panel>
+          <View style={{ gap: 16 }}>
             <TextField
               label="Night name"
               value={draft.title}
@@ -278,6 +294,7 @@ function Setup({ owner }: { owner: string }) {
               editable={!frozen}
               onChangeText={(title) => edit({ title })}
             />
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>End in</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {([1, 2, 3, 4] as const).map((hours) => (
                 <View key={hours} style={{ flex: 1, minWidth: 60 }}>
@@ -347,21 +364,26 @@ function Setup({ owner }: { owner: string }) {
                 onChangeText={(timezone) => edit({ timezone, durationHours: null })}
               />
             </Disclosure>
-          </Panel>
-          <View style={{ gap: 10 }}>
-            <Choice
-              label="With people"
-              detail="Share an invite when you start"
-              selected={draft.withPeople}
-              disabled={frozen}
-              onPress={() => edit({ withPeople: true })}
-            />
-            <Choice
-              label="Solo"
-              selected={!draft.withPeople}
-              disabled={frozen}
-              onPress={() => edit({ withPeople: false })}
-            />
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <View style={{ flexGrow: 1, flexBasis: 138 }}>
+              <Choice
+                compact
+                label="With friends"
+                selected={draft.withPeople}
+                disabled={frozen}
+                onPress={() => edit({ withPeople: true })}
+              />
+            </View>
+            <View style={{ flexGrow: 1, flexBasis: 138 }}>
+              <Choice
+                compact
+                label="Just me"
+                selected={!draft.withPeople}
+                disabled={frozen}
+                onPress={() => edit({ withPeople: false })}
+              />
+            </View>
           </View>
           <PrimaryButton
             label="Continue"
@@ -371,7 +393,6 @@ function Setup({ owner }: { owner: string }) {
         </>
       ) : draft.step === 2 ? (
         <>
-          <Text style={typography.sectionTitle}>Your plan</Text>
           {draft.withPeople ? (
             <SettingsRow
               label="Start with a shared bottle"
@@ -409,7 +430,7 @@ function Setup({ owner }: { owner: string }) {
                 defaultExpanded={draft.guests.length > 0}
                 disabled={frozen || editing}
               >
-                <Notice message="Invite friends when the night starts. They choose their drinks and you can log for them as host. Only add guests who agree to you tracking them without an account." />
+                <Notice message="Invite friends when you start. They choose their drinks and you can log for them. Only add guests who agree to tracking without an account." />
                 {draft.guests.map((guest) => (
                   <Panel key={guest.clientId}>
                     <TextField
@@ -478,17 +499,12 @@ function Setup({ owner }: { owner: string }) {
         <>
           <Panel>
             <Text style={typography.sectionTitle}>{draft.title}</Text>
-            <View
-              style={{ backgroundColor: colors.surfaceSoft, borderRadius: 16, padding: 14, gap: 4 }}
-            >
-              <Text style={typography.sectionTitle}>Planned finish</Text>
-              <Text style={typography.body}>{formatNightDateTime(end, zone)}</Text>
-            </View>
+            <Text style={typography.body}>Ends {formatNightDateTime(end, zone)}</Text>
             <Text style={typography.body}>
               {draft.withPeople
                 ? draft.guests.length
-                  ? `With people · ${draft.guests.length} ${draft.guests.length === 1 ? 'guest' : 'guests'} you log for`
-                  : 'With people · invite ready when you start'
+                  ? `With friends · ${draft.guests.length} ${draft.guests.length === 1 ? 'guest' : 'guests'} you log for`
+                  : 'With friends · invite when you start'
                 : 'Solo night'}
             </Text>
             <PrimaryButton
@@ -528,21 +544,25 @@ function Setup({ owner }: { owner: string }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 14,
-                      padding: 14,
-                      borderRadius: 16,
-                      backgroundColor: colors.surfaceSoft,
+                      paddingVertical: 12,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.border,
                     }}
                   >
-                    <Text style={{ ...typography.heading, color: colors.primary }}>
+                    <Text
+                      style={{ ...typography.sectionTitle, color: colors.primary, minWidth: 36 }}
+                    >
                       {item.plannedQuantity}
                     </Text>
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={typography.sectionTitle}>{item.label}</Text>
+                      <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
+                        {item.label}
+                      </Text>
                       <Text style={typography.body}>
                         {item.volumeMl} ml · {item.abvPercent}%
                       </Text>
                       {item.isQuickLog ? (
-                        <Text style={{ ...typography.sectionTitle, color: colors.primary }}>
+                        <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600' }}>
                           Main drink
                         </Text>
                       ) : null}

@@ -7,11 +7,13 @@ export function SessionTally({
   chasers,
   scope,
   status,
+  highlight = false,
 }: {
   drinks: number;
   chasers: number;
   scope: string;
   status?: string | undefined;
+  highlight?: boolean;
 }) {
   const { colors } = useTheme();
   const caption = { fontSize: 14, color: colors.muted };
@@ -19,12 +21,9 @@ export function SessionTally({
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: colors.border,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        gap: 6,
+        borderRadius: 18,
+        padding: 16,
+        gap: 14,
       }}
     >
       <View
@@ -32,19 +31,24 @@ export function SessionTally({
           flexDirection: 'row',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          columnGap: 8,
+          gap: 6,
         }}
       >
         <Text style={caption}>{scope}</Text>
-        {status ? <Text style={caption}>{status}</Text> : null}
+        {status ? (
+          <Text style={[caption, highlight && { color: colors.danger, fontWeight: '600' }]}>
+            {status}
+          </Text>
+        ) : null}
       </View>
       <View
         accessible
         accessibilityRole="header"
         accessibilityLabel={quickTotalsLabel(drinks, chasers)}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}
+        style={{ flexDirection: 'row', alignItems: 'center' }}
       >
         <Count value={drinks} label={drinks === 1 ? 'drink' : 'drinks'} />
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.border }} />
         <Count value={chasers} label={chasers === 1 ? 'chaser' : 'chasers'} />
       </View>
     </View>
@@ -57,9 +61,10 @@ function Count({ value, label }: { value: number; label: string }) {
     <View
       style={{
         flexDirection: 'row',
-        flexGrow: 1,
+        flex: 1,
+        justifyContent: 'center',
         flexWrap: 'wrap',
-        columnGap: 6,
+        columnGap: 8,
         alignItems: 'baseline',
       }}
     >

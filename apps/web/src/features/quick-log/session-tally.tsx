@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import styles from './quick-log.module.css';
 
 export function SessionTally({
@@ -8,18 +9,18 @@ export function SessionTally({
 }: {
   drinks: number;
   chasers: number;
-  scope: string;
-  status?: string | undefined;
+  scope: ReactNode;
+  status?: ReactNode;
 }) {
   return (
     <div className={styles['tally']}>
       <div className={styles['tallyHeader']}>
-        <span>{scope}</span>
-        {status && <span>{status}</span>}
+        {scope}
+        {status ? <span>{status}</span> : null}
       </div>
       <p className={styles['tallyCounts']}>
         <span className={styles['count']}>
-          <b>{drinks}</b> <span>{drinks === 1 ? 'drink' : 'drinks'}</span>
+          <b data-testid="drink-count">{drinks}</b> <span>{drinks === 1 ? 'drink' : 'drinks'}</span>
         </span>
         <span className="visually-hidden">{' · '}</span>
         <span className={styles['count']}>

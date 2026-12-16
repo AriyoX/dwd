@@ -76,7 +76,7 @@ export function TonightBanners({ compact = false }: { compact?: boolean }) {
 
   useFocusEffect(
     useCallback(() => {
-      if (ads.length < 2 || !width || touching || !foreground || reducedMotion) return;
+      if (compact || ads.length < 2 || !width || touching || !foreground || reducedMotion) return;
       const timer = setTimeout(() => {
         const next = (active + 1) % ads.length;
         // Native ScrollView owns the animation; JS only schedules each new card.
@@ -84,7 +84,7 @@ export function TonightBanners({ compact = false }: { compact?: boolean }) {
         setActive(next);
       }, 5000);
       return () => clearTimeout(timer);
-    }, [active, ads, width, interval, touching, foreground, reducedMotion]),
+    }, [compact, active, ads, width, interval, touching, foreground, reducedMotion]),
   );
 
   useFocusEffect(

@@ -4,18 +4,16 @@
 .bottle-launcher {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  padding: 19px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
   background: var(--surface);
   color: var(--text);
   text-align: left;
   cursor: pointer;
-}
-.bottle-launcher:hover {
-  border-color: var(--accent);
 }
 .bottle-launcher > span:nth-child(2) {
   flex: 1;
@@ -23,15 +21,10 @@
 .bottle-launcher > span:nth-child(2) > span {
   display: block;
   color: var(--muted);
-  margin-top: 3px;
 }
 .bottle-launcher-icon {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-  background: var(--primary-soft);
   color: var(--action);
 }
 .bottle-card {
@@ -214,7 +207,14 @@
   cursor: pointer;
 }
 .bottle-setup-choice {
-  background: var(--primary-soft);
+  min-height: 48px;
+  background: transparent;
+  border: none;
+  padding: 8px 0;
+  font-size: 0.9375rem;
+}
+.bottle-setup-choice:has(input:checked) {
+  color: var(--action);
 }
 .bottle-setup-choice span > span {
   display: block;
@@ -1236,50 +1236,54 @@ p {
   display: flex;
   gap: 18px;
 }
+.night-setup form > header .button {
+  padding-inline: 4px;
+  color: var(--text);
+}
 .wizard-progress {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin: 0 0 4px;
-  padding: 0;
-  list-style: none;
 }
-.wizard-progress li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 14px;
-  border-bottom: 2px solid var(--border);
-  color: var(--muted);
-  font-size: 0.8rem;
+.wizard-progress > span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
 }
-.wizard-progress li.active {
-  border-color: var(--action);
-  color: var(--text);
-  font-weight: 650;
-}
-.wizard-progress .step-number {
-  display: grid;
-  width: 25px;
-  height: 25px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  font-size: 0.7rem;
-}
-.wizard-progress li.active .step-number {
-  background: var(--primary);
-  border-color: var(--action);
-  color: var(--on-primary);
+.wizard-progress .active {
+  background: var(--action);
 }
 .wizard-card {
-  padding: 32px;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .wizard-card h1 {
-  font-size: 2.25rem;
+  font:
+    400 clamp(1.85rem, 5vw, 2.25rem)/1.2 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.wizard-card h1:focus {
+  outline: none;
+}
+.wizard-card .choice {
+  min-height: 54px;
+  gap: 8px;
+}
+.wizard-card .end-time-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px 12px;
+}
+.wizard-card .end-time-fields > span {
+  grid-column: 1 / -1;
+}
+.night-setup :is(input, button, summary) {
+  scroll-margin-bottom: calc(96px + var(--safe-bottom));
+}
+.wizard-fields:has(.plan-item) .wizard-actions {
+  position: sticky;
 }
 .wizard-actions {
-  position: sticky;
   bottom: 0;
   background: var(--bg);
   padding-block: 16px max(16px, var(--safe-bottom));
@@ -1319,17 +1323,6 @@ p {
   background: var(--primary-soft);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--accent);
-}
-.preset-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.preset-grid .button {
-  min-height: 46px;
-  padding-inline: 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
 }
 .plan-item {
   display: grid;
@@ -1423,59 +1416,49 @@ p {
   margin-top: 12px;
 }
 .wizard-timezone {
-  padding: 12px 16px;
-  border: 1px solid var(--border);
+  padding: 0 14px;
   border-radius: 14px;
-  background: var(--surface-soft);
+  background: var(--surface);
 }
 .wizard-timezone > summary {
   cursor: pointer;
-  font-size: 0.8rem;
-  padding: 4px 0;
+  font-size: 0.9375rem;
+  padding-block: 13px;
+  min-height: 50px;
   overflow-wrap: anywhere;
 }
 .wizard-timezone > summary > span + span {
   margin-left: 10px;
 }
 .wizard-timezone > .field {
-  margin-top: 16px;
+  padding-bottom: 14px;
 }
 .wizard-card .review-list > div {
-  gap: 22px;
+  gap: 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0 16px;
+  background: transparent;
 }
 .wizard-card .review-list dt {
   flex-shrink: 0;
-}
-.wizard-card .review-list dd {
-  max-width: 68%;
 }
 .warning-signs {
   display: grid;
   gap: 10px;
 }
-.active-night-shell {
+.page-shell.active-night-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 24px;
-  padding-bottom: calc(112px + var(--safe-bottom));
+  gap: 20px;
+  padding-bottom: calc(104px + var(--safe-bottom));
 }
-.night-header {
-  display: grid;
-  gap: 22px;
-  padding-bottom: 10px;
-}
-.night-header > .row-between {
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
-.night-header h1 {
-  margin-bottom: 0;
-  overflow-wrap: anywhere;
-}
-.personal-card {
-  border-color: var(--border);
-  background: var(--surface);
-  padding: 28px;
+/* Keep the toolbar below the iOS status bar, including short standalone windows. */
+.page-shell:is(.active-night-shell, .quick-log-shell, .night-setup) {
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
 }
 .big-count {
   font-size: 3.4rem;
@@ -1483,16 +1466,6 @@ p {
   letter-spacing: -0.06em;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
-}
-.plan-summary {
-  display: grid;
-  gap: 5px;
-  border-left: 2px solid var(--accent);
-  padding-left: 14px;
-}
-.plan-summary span {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 .quick-actions {
   display: grid;
@@ -1630,39 +1603,34 @@ p {
 .segment-nav {
   position: fixed;
   z-index: 30;
-  bottom: max(12px, var(--safe-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  inset: auto 0 0;
   display: grid;
-  width: min(calc(100% - 28px), 560px);
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
-  backdrop-filter: blur(12px);
-  padding: 6px;
-  box-shadow: 0 8px 35px #160b121a;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px max(18px, (100% - 684px) / 2, env(safe-area-inset-right, 0px))
+    max(12px, var(--safe-bottom)) max(18px, (100% - 684px) / 2, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
 }
 .segment-nav button {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 56px;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-height: 48px;
+  padding: 6px 2px;
   border: 0;
   border-radius: 14px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
 }
 .segment-nav button.active {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .toast {
   position: fixed;
@@ -1701,12 +1669,6 @@ p {
 }
 .notice-content > span:first-child {
   flex: 1;
-}
-.main-drink strong {
-  display: block;
-}
-.personal-card.stack-lg {
-  gap: 20px;
 }
 .drink-choice-grid {
   display: grid;
@@ -1946,20 +1908,11 @@ p {
   .card {
     padding: 22px;
   }
-  .wizard-card {
-    padding: 24px 20px;
-  }
-  .wizard-card h1 {
-    font-size: 1.9rem;
-  }
   .app-footer {
     flex-direction: column;
   }
   .account-name {
     display: none;
-  }
-  .preset-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 390px) {
@@ -2083,6 +2036,7 @@ body:has(#landing-intro) .theme-toggle,
 body:has(.home-shell) .theme-toggle,
 body:has(.quick-log-shell) .theme-toggle,
 body:has(.active-night-shell) .theme-toggle,
+body:has(.night-setup) .theme-toggle,
 body:has(.auth-shell) .theme-toggle {
   position: relative;
   right: auto;
@@ -2135,7 +2089,7 @@ textarea.input {
 [data-theme='dark'] .glass-illustration {
   filter: brightness(0.88);
 }
-[data-theme='dark'] :is(.start-card, .personal-card, .card-brand) {
+[data-theme='dark'] :is(.start-card, .card-brand) {
   background: var(--surface);
   border-color: var(--border);
 }
@@ -2155,13 +2109,6 @@ textarea.input {
   background: var(--water-soft);
   color: var(--water-text);
 }
-[data-theme='dark'] .segment-nav {
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-}
-[data-theme='dark'] .wizard-progress li.active .step-number {
-  color: var(--on-primary);
-}
-
 [data-theme='dark'] .skeleton {
   background: linear-gradient(
     100deg,
@@ -2405,11 +2352,6 @@ body[data-tour-active='true'] .theme-toggle {
   border-color: var(--accent);
   background: var(--drink-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
-}
-.logging-context {
-  border-radius: 15px;
-  background: var(--surface-soft);
-  padding: 13px;
 }
 .avatar-large {
   width: 46px;
@@ -3462,15 +3404,6 @@ body[data-tour-active='true'] .theme-toggle {
 .upload-task {
   overflow-wrap: anywhere;
 }
-@media (max-width: 420px) {
-  .logging-context {
-    align-items: flex-start;
-  }
-  .logging-context > .pill {
-    font-size: 0.68rem;
-  }
-}
-
 .quick-history-card {
   padding: 16px;
   border-radius: 18px;
@@ -3483,28 +3416,66 @@ body[data-tour-active='true'] .theme-toggle {
   background: var(--surface-soft);
 }
 
-.active-night-shell {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+.group-invites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 12px;
+}
+.group-invites .button {
+  height: 100%;
+  padding-inline: 8px;
+  gap: 6px;
+}
+@media (max-width: 360px) {
+  .group-invites .button {
+    flex-direction: column;
+  }
+}
+@media (max-height: 710px) {
+  .page-shell.active-night-shell {
+    gap: 12px;
+  }
+  .segment-nav {
+    padding-block: 6px max(6px, var(--safe-bottom));
+  }
 }
 .group-roster {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 16px;
+  border-radius: 18px;
+  background: var(--surface);
 }
 .group-roster .participant-card {
-  gap: 12px;
-  padding: 16px;
+  gap: 16px;
+  padding: 18px 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+.group-roster .participant-card + .participant-card {
+  border-top: 1px solid var(--border);
 }
 .group-roster .participant-stats {
-  padding-block: 8px;
+  padding: 0;
+  background: transparent;
 }
 .group-roster .participant-stats dd {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
 }
 .group-roster .participant-stats > div {
-  gap: 1px;
+  gap: 0;
+}
+.group-roster .participant-stats dt {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.active-night-shell > details > summary {
+  min-height: 48px;
+  padding-block: 12px;
+  color: var(--muted);
+  cursor: pointer;
 }
 .group-roster .participant-card .button {
   padding-inline: 12px;
@@ -3524,18 +3495,18 @@ body[data-tour-active='true'] .theme-toggle {
   touch-action: manipulation;
 }
 
-.dialog-content:has(.plan-save) {
-  padding-bottom: 4px;
+.dialog-sheet:has(.plan-save) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 88px;
 }
 .dialog-content .plan-save {
   position: sticky;
   display: grid;
   gap: 8px;
   background: var(--surface);
-  padding-top: 8px;
-  bottom: -4px;
+  padding-block: 12px 16px;
+  bottom: 0;
   z-index: 1;
-  box-shadow: 0 0 0 6px var(--surface);
 }
 
 .active-night-shell .participant-switcher-track {
@@ -3572,29 +3543,8 @@ body[data-tour-active='true'] .theme-toggle {
 }
 
 @media (max-height: 800px) {
-  .page-shell.active-night-shell {
-    padding-top: calc(4px + env(safe-area-inset-top, 0px));
-    gap: 8px;
-  }
-  .active-night-shell .segment-nav {
-    bottom: max(6px, var(--safe-bottom));
-    padding: 4px;
-  }
-  .active-night-shell .segment-nav button {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px;
-    min-height: 44px;
-  }
-  .active-night-shell .participant-chip {
-    padding-block: 3px;
-    min-height: 44px;
-  }
-  .active-night-shell .participant-switcher-track {
-    padding-block: 0;
-  }
   .dialog-sheet:has(.plan-save) {
-    padding: 18px 16px 10px;
+    padding: 18px 16px 0;
     max-height: min(95dvh, calc(100dvh - 2rem - var(--safe-bottom)));
   }
   .dialog-sheet:has(.plan-save) > p {

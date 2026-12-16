@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { History } from 'lucide-react';
+import { ChevronRight, History } from 'lucide-react';
 import { quickCounts, quickMainDrink, type MemberSnapshot } from '@dwd/core';
 import type { PendingDrinkLog } from '@dwd/contracts';
 import { Button } from '@/components/ui/button';
@@ -81,10 +81,13 @@ export function LinkedControls({
       </header>
       <Link replace className={`row-between ${styles['nightLink']}`} href={`/night/${nightId}`}>
         <strong>{title}</strong>
-        <span className="pill">{active ? 'Linked' : 'Ended'}</span>
+        <span className="row">
+          {active ? 'Linked' : 'Ended'}
+          <ChevronRight size={20} aria-hidden="true" />
+        </span>
       </Link>
       <SessionTally
-        scope="Your total for this night"
+        scope="Night total"
         status={controls.finished ? 'Quick Log finished' : undefined}
         drinks={
           member.drinkLogs.filter((entry) => !entry.deletedAt).length +
@@ -112,9 +115,6 @@ export function LinkedControls({
           Shared bottles
         </Button>
       </div>
-      <Link replace className="button button-secondary" href={`/night/${nightId}`}>
-        View night & entries
-      </Link>
       {controls.finished ? (
         <Button
           type="button"

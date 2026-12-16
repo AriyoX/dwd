@@ -1,7 +1,8 @@
 'use client';
 import { rememberQuickDestination } from '@/features/quick-log/local';
 
-import { ArrowLeft, ArrowRight, Check, Clock3, User, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, User, UserPlus, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
@@ -13,7 +14,6 @@ import {
   type StartNightInput,
 } from '@dwd/core';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { PlanEditor, materializePlanDraft, type PlanDraftItem } from '@/features/plans/plan-editor';
 import { startNightAction } from './actions';
 import { newInviteRequestToken } from '@/features/invites/invite-request';
@@ -83,7 +83,8 @@ export function NewNightWizard({ userId }: { userId: string }) {
   const inFlight = useRef(false);
 
   useEffect(() => {
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [step]);
 
   useEffect(() => {
@@ -306,37 +307,43 @@ export function NewNightWizard({ userId }: { userId: string }) {
   const reviewEnd = step === 3 ? resolveEndsAt() : '';
   return (
     <form
-      className="stack-lg"
+      className="stack"
       onChangeCapture={() => setHasDraft(true)}
       onClickCapture={() => setHasDraft(true)}
       onSubmit={(event) => void submit(event)}
       aria-busy={pending}
     >
-      <div className="row-between">
-        <p className="muted small">
-          {draftNotice ?? 'Unfinished setup is saved on this device for your account.'}
+      <header className="row-between">
+        <Link className="button button-ghost" href="/home">
+          <ChevronLeft aria-hidden="true" size={20} /> Home
+        </Link>
+        {hasDraft && (
+          <Button type="button" variant="ghost" disabled={pending || !draftReady} onClick={discard}>
+            Discard setup
+          </Button>
+        )}
+      </header>
+      {draftNotice && (
+        <p role="status" className="muted small">
+          {draftNotice}
         </p>
-        <Button type="button" variant="ghost" disabled={pending || !draftReady} onClick={discard}>
-          Discard setup
-        </Button>
-      </div>
-      <fieldset disabled={pending || !draftReady} className="wizard-fields stack-lg">
-        <ol className="wizard-progress" aria-label="Night setup">
-          {['Details', 'Your plan', 'Review'].map((label, index) => (
-            <li
-              key={label}
-              className={index + 1 <= step ? 'active' : ''}
-              aria-current={index + 1 === step ? 'step' : undefined}
-            >
-              <span className="step-number">
-                {index + 1 < step ? <Check size={14} aria-hidden="true" /> : index + 1}
-              </span>
-              {label}
-            </li>
+      )}
+      <fieldset disabled={pending || !draftReady} className="wizard-fields stack">
+        <div
+          className="wizard-progress"
+          role="progressbar"
+          aria-label="Night setup"
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={step}
+          aria-valuetext={`Step ${step} of 3`}
+        >
+          {[1, 2, 3].map((n) => (
+            <span key={n} className={n <= step ? 'active' : undefined} />
           ))}
-        </ol>
+        </div>
         {step === 1 ? (
-          <Card className="stack-lg wizard-card">
+          <section className="stack wizard-card">
             <h1 ref={heading} tabIndex={-1}>
               Night details
             </h1>
@@ -375,10 +382,10 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   required
                   aria-describedby="end-time-hint"
                 />
-                <span id="end-time-hint" className="muted small">
-                  After midnight? Choose tomorrow&apos;s date.
-                </span>
               </div>
+              <span id="end-time-hint" className="muted small">
+                After midnight? Choose tomorrow&apos;s date.
+              </span>
             </div>
             <details className="wizard-timezone">
               <summary>
@@ -395,7 +402,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   aria-describedby="night-timezone-hint"
                 />
                 <span id="night-timezone-hint" className="muted small">
-                  Used for everyone’s night times. For example, Africa/Nairobi.
+                  Everyone uses this time zone.
                 </span>
               </div>
             </details>
@@ -418,10 +425,10 @@ export function NewNightWizard({ userId }: { userId: string }) {
                 <Users size={22} aria-hidden="true" /> With friends
               </button>
             </fieldset>
-          </Card>
+          </section>
         ) : null}
         {step === 2 ? (
-          <Card className="stack-lg wizard-card">
+          <section className="stack wizard-card">
             <h1 ref={heading} tabIndex={-1}>
               Your plan
             </h1>
@@ -446,11 +453,11 @@ export function NewNightWizard({ userId }: { userId: string }) {
                 onChange={setHostPlan}
               />
             )}
-          </Card>
+          </section>
         ) : null}
         {step === 3 ? (
           <div className="stack">
-            <Card className="stack-lg wizard-card">
+            <section className="stack wizard-card">
               <h1 ref={heading} tabIndex={-1}>
                 Review night
               </h1>
@@ -460,9 +467,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   <dd>{title.trim() || 'Tonight'}</dd>
                 </div>
                 <div>
-                  <dt className="row">
-                    <Clock3 size={16} aria-hidden="true" /> Planned end
-                  </dt>
+                  <dt>Planned end</dt>
                   <dd>
                     {reviewEnd
                       ? formatNightDateTime(reviewEnd, timeZone)
@@ -470,7 +475,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   </dd>
                 </div>
                 <div>
-                  <dt>Company</dt>
+                  <dt>Who’s joining</dt>
                   <dd>{withPeople ? 'With friends' : 'Just me'}</dd>
                 </div>
                 <div>
@@ -490,12 +495,10 @@ export function NewNightWizard({ userId }: { userId: string }) {
               </dl>
               {withPeople ? (
                 <>
-                  <hr className="divider" />
-                  <h2>Group</h2>
+                  <h2>Guests</h2>
                   <p className="muted small">
-                    Invite friends when the night starts. They choose their drinks and you can log
-                    for them as host. Only add a guest here if they agree to you tracking them
-                    without an account.
+                    Invite friends when you start. They choose their drinks and you can log for
+                    them. Only add guests who agree to tracking without an account.
                   </p>
                   {guests.map((guest, index) => (
                     <div className="plan-item stack" key={guest.clientId}>
@@ -578,7 +581,7 @@ export function NewNightWizard({ userId }: { userId: string }) {
                   </Button>
                 </>
               ) : null}
-            </Card>
+            </section>
           </div>
         ) : null}
         {error === null ? null : (

@@ -37,48 +37,46 @@ export function NightFrame({
   if (compact) return <div className="stack">{children}</div>;
   return (
     <main className="page-shell active-night-shell" id="main-content">
-      <header className={`night-header ${styles['header']}`}>
-        <div className="row-between">
+      <header className={styles['header']}>
+        <div className={styles['toolbar']}>
           <Wordmark />
-          <div className="row">
-            <span
-              className={`pill${connection === 'connected' ? ' pill-online' : connection === 'offline' ? ' pill-warning' : ''}`}
-            >
-              {sample
-                ? 'Tour practice'
-                : connection === 'connected'
-                  ? 'Connected'
-                  : connection === 'offline'
-                    ? 'Offline'
-                    : 'Reconnecting'}
-            </span>
-            {onFinish && segment !== 'more' && (
-              <Button type="button" variant="ghost" disabled={busy} onClick={onFinish}>
-                {snapshot.currentUserId === snapshot.night.hostUserId ? 'End night' : 'Leave night'}
-              </Button>
-            )}
-          </div>
+          <span
+            role="status"
+            className={styles['connection']}
+            data-state={sample ? 'sample' : connection}
+          >
+            {sample
+              ? 'Tour practice'
+              : connection === 'connected'
+                ? 'Connected'
+                : connection === 'offline'
+                  ? 'Offline'
+                  : 'Reconnecting'}
+          </span>
+          {onFinish && segment !== 'more' && (
+            <Button type="button" variant="ghost" disabled={busy} onClick={onFinish}>
+              {snapshot.currentUserId === snapshot.night.hostUserId ? 'End night' : 'Leave night'}
+            </Button>
+          )}
         </div>
         <div className={styles['title']}>
-          <div className="row-between">
-            <h1>{snapshot.night.title}</h1>
-            {!sample && (
-              <Link
-                className="button button-ghost"
-                href={`/night/${snapshot.night.id}/photos`}
-                prefetch={false}
-              >
-                <Camera size={18} aria-hidden="true" /> Memories
-              </Link>
-            )}
-          </div>
+          <h1>{snapshot.night.title}</h1>
+          {!sample && (
+            <Link
+              className="button button-ghost"
+              href={`/night/${snapshot.night.id}/photos`}
+              prefetch={false}
+            >
+              <Camera size={18} aria-hidden="true" /> Memories
+            </Link>
+          )}
           <span className="muted small">
             {overdue ? 'Planned time ended' : remainingText} ·{' '}
             <time
               dateTime={snapshot.night.endsAt}
               title={formatNightDateTime(snapshot.night.endsAt, snapshot.night.timezone)}
             >
-              Ends{' '}
+              {overdue ? 'Ended' : 'Ends'}{' '}
               {new Date(snapshot.night.endsAt).toLocaleTimeString('en-GB', {
                 hour: '2-digit',
                 minute: '2-digit',

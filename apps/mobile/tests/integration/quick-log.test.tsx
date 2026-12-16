@@ -45,6 +45,7 @@ vi.mock('expo-router', () => ({
   useRouter: () => runtime.router,
 }));
 vi.mock('react-native', () => ({
+  Pressable: 'Pressable',
   Text: 'Text',
   View: 'View',
   useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 3 }),
@@ -106,6 +107,7 @@ vi.mock('@/providers/supabase-provider', () => ({
 vi.mock('@/providers/theme-provider', () => ({
   useTheme: () => ({ colors: lightTheme, typography: { heading: {}, sectionTitle: {}, body: {} } }),
 }));
+vi.mock('@/components/tonight-banners', () => ({ TonightBanners: () => <aside>Ads</aside> }));
 vi.mock('@/components/primary-button', () => ({
   Action: ({ children, ...props }: { children: React.ReactNode }) => (
     <button {...props}>{children}</button>

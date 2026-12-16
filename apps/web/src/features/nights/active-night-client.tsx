@@ -189,11 +189,13 @@ function ActiveNightView({
   const canEdit = (member: MemberSnapshot) =>
     member.id === snapshot.currentMemberId ||
     (member.memberType === 'guest' && member.managedByUserId === snapshot.currentUserId);
-  const [selectedMemberId, setSelectedMemberId] = useState(snapshot.currentMemberId);
+  // Wait for the saved participant before accepting taps on the server-rendered log.
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const restoredSelectionFor = useRef<string | null>(null);
-  const effectiveSelectedMemberId = loggableMembers.some((member) => member.id === selectedMemberId)
-    ? selectedMemberId
-    : snapshot.currentMemberId;
+  const effectiveSelectedMemberId =
+    selectedMemberId && loggableMembers.some((member) => member.id === selectedMemberId)
+      ? selectedMemberId
+      : snapshot.currentMemberId;
   const selectedMember =
     (quickSession
       ? currentMember
@@ -284,26 +286,29 @@ function ActiveNightView({
     if (restoredSelectionFor.current === snapshot.night.id) return;
     restoredSelectionFor.current = snapshot.night.id;
     const key = `dwd:selected-member:${snapshot.night.id}`;
+    let restoredId = snapshot.currentMemberId;
     try {
       const stored = localStorage.getItem(key);
       if (
         stored &&
         loggableMembers.some((member) => member.id === stored && member.memberType === 'guest')
       ) {
-        queueMicrotask(() => setSelectedMemberId(stored));
+        restoredId = stored;
       }
     } catch {
       // The current account remains the safe default.
     }
-  }, [loggableMembers, snapshot.night.id]);
+    queueMicrotask(() => setSelectedMemberId(restoredId));
+  }, [loggableMembers, snapshot.night.id, snapshot.currentMemberId]);
 
   useEffect(() => {
+    if (!selectedMemberId) return;
     try {
       localStorage.setItem(`dwd:selected-member:${snapshot.night.id}`, effectiveSelectedMemberId);
     } catch {
       // Selection still persists for this mounted night.
     }
-  }, [effectiveSelectedMemberId, snapshot.night.id]);
+  }, [effectiveSelectedMemberId, selectedMemberId, snapshot.night.id]);
 
   useEffect(() => {
     if ('setAppBadge' in navigator) void navigator.setAppBadge(1).catch(() => undefined);
@@ -1175,7 +1180,10 @@ function ActiveNightView({
           onRemove={(record) => void removePending(record)}
         />
       ) : null}
-      {!quickSession && segment === 'tonight' && selectedMemberId !== effectiveSelectedMemberId ? (
+      {!quickSession &&
+      segment === 'tonight' &&
+      selectedMemberId &&
+      selectedMemberId !== effectiveSelectedMemberId ? (
         <div className="card stack">
           <p role="status">You can no longer log for this person.</p>
           <Button type="button" onClick={() => setSelectedMemberId(snapshot.currentMemberId)}>
@@ -1219,7 +1227,7 @@ function ActiveNightView({
               optimisticLogs.some((record) => record.nightMemberId === selectedMember.id),
             )}
             {...(!delegated ? { onEditPlan: () => editPlan(selectedMember) } : {})}
-            busy={busy}
+            busy={busy || !selectedMemberId}
             onQuick={() => quickLog(selectedMember)}
             onChoose={() => setDrinkChooser(selectedMember)}
             onWater={() => void logWater(selectedMember)}
@@ -1256,13 +1264,13 @@ function ActiveNightView({
       {!quickSession && segment === 'group' ? (
         <section className="stack">
           <header className="row-between">
-            <h2>Your people</h2>
-            <span className="pill">
+            <h2>Group</h2>
+            <span className="muted">
               {snapshot.members.filter((person) => !person.leftAt).length} here
             </span>
           </header>
           {isHost && (
-            <div className="row">
+            <div className="group-invites">
               <Button type="button" full onClick={() => setInviteOpen(true)}>
                 <Share2 size={18} aria-hidden="true" /> Invite someone
               </Button>
@@ -1271,10 +1279,7 @@ function ActiveNightView({
               </Button>
             </div>
           )}
-          <p className="muted small">
-            The host can log for everyone. You can also let a friend log your planned drinks and
-            chasers for this night.
-          </p>
+          {!isHost && <p className="muted small">The host can log for everyone.</p>}
           <div className="group-roster">
             {groupRoster(snapshot).map((member) => {
               const managed =

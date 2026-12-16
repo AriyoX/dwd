@@ -25,6 +25,7 @@ import { BottleProgress } from '@/features/bottles/bottle-shelf';
 import { BottleMainHint } from '@/features/bottles/bottle-main-hint';
 import { QuickNightActivity } from '@/features/quick-log/night-activity';
 import { QuickLogControls } from '@/features/quick-log/log-controls';
+import { SessionTally } from '@/features/quick-log/session-tally';
 import styles from './night-logger.module.css';
 export { DrinkChooser } from './drink-chooser';
 
@@ -154,52 +155,42 @@ export function TonightView({
           <span>{chaserCopy(alert.message)}</span>
         </TimedNotice>
       ))}
-      <Card
-        className={`personal-card stack-lg ${styles['card']}`}
+      <section
+        className={`personal-card ${styles['card']}`}
         data-bottle-tracking={bottle ? '' : undefined}
       >
-        <div className={`logging-context row-between ${styles['context']}`}>
-          <div className="row">
-            <span className="avatar avatar-large" aria-hidden="true">
-              {initials(member.displayName)}
-            </span>
-            <div>
-              {delegated || managed ? <p className="muted small">Logging for</p> : null}
-              <h2>{member.displayName}</h2>
-            </div>
-          </div>
-          <span
-            className={`pill${totals.ethanolGrams > 0 && planStatus !== 'within_plan' ? ' pill-warning' : ''}`}
-          >
-            {hasUnknownAmounts(member.quickLogs)
-              ? 'Some sizes unknown'
-              : member.planSetupCompletedAt === null
-                ? 'Plan not set'
-                : planTotal === 0 && totals.ethanolGrams === 0
-                  ? 'Chaser only'
-                  : planStatus === 'exceeded'
-                    ? 'Over plan'
-                    : planStatus === 'reached'
-                      ? 'Plan reached'
-                      : 'Within plan'}
-          </span>
-        </div>
-        <div className={styles['totals']}>
-          <div className={styles['summary']}>
-            <span data-testid="drink-count">{drinkCount}</span>{' '}
-            {drinkCount === 1 ? 'drink' : 'drinks'} · {chaserCount}{' '}
-            {chaserCount === 1 ? 'chaser' : 'chasers'}
-          </div>
-
-          {totals.ethanolGrams > 0 && (
-            <p className="muted small">
-              {totals.standardDrinkEquivalent} standard drinks · 10 g alcohol each
-              {hasUnknownAmounts(member.quickLogs) ? ' · excludes drinks without a size' : ''}
-            </p>
-          )}
-          {pendingAlcohol + pendingWater === 0 ? null : (
-            <p className="pill pill-warning">{pendingAlcohol + pendingWater} waiting to save</p>
-          )}
+        <div data-tour="plan">
+          <SessionTally
+            scope={
+              <div className={styles['context']}>
+                {delegated || managed ? <span>Logging for </span> : null}
+                <h2>{member.displayName}</h2>
+              </div>
+            }
+            status={
+              <span
+                className={
+                  totals.ethanolGrams > 0 && planStatus !== 'within_plan'
+                    ? 'pill pill-warning'
+                    : undefined
+                }
+              >
+                {hasUnknownAmounts(member.quickLogs)
+                  ? 'Some sizes unknown'
+                  : member.planSetupCompletedAt === null
+                    ? 'Plan not set'
+                    : planTotal === 0 && totals.ethanolGrams === 0
+                      ? 'Chaser only'
+                      : planStatus === 'exceeded'
+                        ? 'Over plan'
+                        : planStatus === 'reached'
+                          ? 'Plan reached'
+                          : 'Within plan'}
+              </span>
+            }
+            drinks={drinkCount}
+            chasers={chaserCount}
+          />
         </div>
         {bottle && quick?.sharedBottleId === bottle.id && (
           <>
@@ -221,6 +212,15 @@ export function TonightView({
           disabled={busy}
           canUndo={canUndo}
           mainDrink={quick}
+          plan={
+            <span>
+              {delegated || managed ? `${member.displayName}’s plan` : 'Your plan'} ·{' '}
+              {member.planItems
+                .filter((item) => !item.archivedAt)
+                .map((item) => `${item.plannedQuantity} × ${item.label}`)
+                .join(' · ')}
+            </span>
+          }
           onEditMain={onEditPlan}
           label={
             quick === undefined
@@ -240,12 +240,34 @@ export function TonightView({
           }
           onChaser={onWater}
           onUndo={onUndo}
-          onChoose={delegated && member.planItems.length < 2 ? undefined : onChoose}
+          onChoose={!quick || (delegated && member.planItems.length < 2) ? undefined : onChoose}
         />
-        {totals.alcoholCount > 0 && (
-          <p className={`muted small ${styles['breakdown']}`}>
-            {formatCategories(totals.categoryCounts)}
+        {pendingAlcohol + pendingWater > 0 && (
+          <p className="pill pill-warning" role="status">
+            {pendingAlcohol + pendingWater} waiting to save
           </p>
+        )}
+        {pacing && !delegated && (
+          <p className="info-box small" data-testid="plan-pacing">
+            {pacing.status === 'finished'
+              ? 'Done for tonight? Switch to a chaser.'
+              : pacing.status === 'packed'
+                ? 'Consider fewer drinks tonight.'
+                : pacing.status === 'pause'
+                  ? 'Take a break. Have a chaser or skip the next drink.'
+                  : pacing.waitMinutes > 0
+                    ? 'Take your time. Have a chaser between drinks.'
+                    : 'You don’t have to finish every drink in your plan.'}
+          </p>
+        )}
+        {totals.ethanolGrams > 0 && (
+          <details className="participant-details small">
+            <summary>
+              {totals.standardDrinkEquivalent} standard drinks · 10 g alcohol each
+              {hasUnknownAmounts(member.quickLogs) ? ' · excludes drinks without a size' : ''}
+            </summary>
+            {formatCategories(totals.categoryCounts)}
+          </details>
         )}
         {assisted.length > 0 && (
           <details className="participant-details small">
@@ -271,32 +293,7 @@ export function TonightView({
           {...(!delegated && member.userId ? { accountId: member.userId } : {})}
           {...(onRefresh ? { refresh: onRefresh } : {})}
         />
-        <div className="plan-summary" data-tour="plan">
-          <span>
-            {delegated || managed ? `${member.displayName}’s plan` : 'Your plan'} · {chaserCount}{' '}
-            {chaserCount === 1 ? 'chaser' : 'chasers'}
-          </span>
-          <strong>
-            {member.planItems
-              .map((item) => `${item.plannedQuantity} × ${item.label}`)
-              .join(' · ') ||
-              (member.planSetupCompletedAt === null ? 'No plan yet' : 'Chaser only')}
-          </strong>
-        </div>
-        {pacing && !delegated && (
-          <p className="info-box small" data-testid="plan-pacing">
-            {pacing.status === 'finished'
-              ? 'Done for tonight? Switch to a chaser.'
-              : pacing.status === 'packed'
-                ? 'Consider fewer drinks tonight.'
-                : pacing.status === 'pause'
-                  ? 'Take a break. Have a chaser or skip the next drink.'
-                  : pacing.waitMinutes > 0
-                    ? 'Take your time. Have a chaser between drinks.'
-                    : 'You don’t have to finish every drink in your plan.'}
-          </p>
-        )}
-      </Card>
+      </section>
     </section>
   );
 }
@@ -360,13 +357,16 @@ export function ParticipantCard({
   const breakdown = buildDrinkBreakdown(member.drinkLogs, pendingAlcoholEntries);
   const planned = member.planItems.reduce((sum, item) => sum + item.plannedQuantity, 0);
   const quick = member.planItems.find((item) => item.isQuickLog) ?? member.planItems[0];
+  const earlier = quickCounts(member.quickLogs ?? []);
   const lastActivity = [
     ...member.drinkLogs,
     ...member.waterLogs,
     ...(member.quickLogs ?? [])
       .filter((e) => !e.deletedAt)
       .map((e) => ({ ...e, consumedAt: e.recordedAt })),
-  ].sort((a, b) => Date.parse(b.consumedAt) - Date.parse(a.consumedAt))[0];
+  ]
+    .filter((entry) => !entry.deletedAt)
+    .sort((a, b) => Date.parse(b.consumedAt) - Date.parse(a.consumedAt))[0];
   return (
     <Card className="participant-card stack">
       <div className="participant-heading">
@@ -393,7 +393,7 @@ export function ParticipantCard({
                       ? 'Chaser only'
                       : lastActivity
                         ? `Last logged ${relativeTime(lastActivity.consumedAt)}`
-                        : 'Nothing logged yet'}
+                        : null}
           </p>
         </div>
         {member.role === 'host' && <span className="pill">Host</span>}
@@ -402,16 +402,16 @@ export function ParticipantCard({
       <dl className="participant-stats">
         <div>
           <dt>Drinks</dt>
-          <dd>
-            {totals.alcoholCount + pendingAlcohol + quickCounts(member.quickLogs ?? []).drink}
-          </dd>
+          <dd>{totals.alcoholCount + pendingAlcohol + earlier.drink}</dd>
         </div>
         <div>
           <dt>Chasers</dt>
-          <dd>{totals.waterCount + pendingWater + quickCounts(member.quickLogs ?? []).chaser}</dd>
+          <dd>{totals.waterCount + pendingWater + earlier.chaser}</dd>
         </div>
         <div>
-          <dt>Planned drinks</dt>
+          <dt>
+            Planned<span className="visually-hidden"> drinks</span>
+          </dt>
           <dd>{member.planSetupCompletedAt === null ? '—' : planned}</dd>
         </div>
       </dl>

@@ -8,6 +8,7 @@ test('main drink, simple alternate logging, notices and offline plan checks', as
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/signup');
+  await page.getByRole('button', { name: 'Essential only', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Drink UX');
   await page
     .getByLabel('Email address')
@@ -30,16 +31,47 @@ test('main drink, simple alternate logging, notices and offline plan checks', as
   await page.getByRole('button', { name: 'Just me', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Plan drinks', exact: true }).click();
-  await page.getByRole('button', { name: 'Beer', exact: true }).click();
+  const beer = page.getByRole('button', { name: 'Beer', exact: true });
+  const wine = page.getByRole('button', { name: 'Wine', exact: true });
+  const beerBox = await beer.boundingBox();
+  const wineBox = await wine.boundingBox();
+  if (!beerBox || !wineBox) throw new Error('Drink presets are hidden');
+  expect(beerBox.y).toBe(wineBox.y);
+  expect(beerBox.height).toBeGreaterThanOrEqual(44);
+  expect(beerBox.width).toBeCloseTo(wineBox.width, 0);
+  await beer.click();
   await page.getByLabel('Quantity', { exact: true }).fill('2');
   await expect(page.getByRole('radio', { name: 'Main drink' })).toBeChecked();
-  await page.getByRole('button', { name: 'Wine', exact: true }).click();
+  await wine.click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Start night', exact: true }).click();
   await expect(page.locator('.main-drink')).toContainText('Beer');
   await expect(page.getByTestId('plan-pacing')).toContainText(
     'You don’t have to finish every drink in your plan.',
   );
+  const circle = page.getByRole('button', { name: 'Log Beer', exact: true });
+  const nav = page.getByRole('navigation', { name: 'Night views' });
+  const actions = page.locator('[data-tour="drink-options"] button');
+  await expect(circle).toBeEnabled();
+  await expect(circle).toHaveCSS('border-radius', '50%');
+  const size = await circle.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(220);
+  expect(size?.width).toEqual(size?.height);
+  await expect(actions).toHaveCount(3);
+  const boxes = await actions.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const { top, left, bottom, right, height } = button.getBoundingClientRect();
+      return { top, left, bottom, right, height };
+    }),
+  );
+  const navTop = await nav.evaluate((element) => element.getBoundingClientRect().top);
+  for (const [index, box] of boxes.entries()) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.top).toEqual(boxes[0]?.top);
+    expect(box.bottom).toBeLessThan(navTop);
+    const previous = boxes[index - 1];
+    if (previous) expect(box.left - previous.right).toBeGreaterThanOrEqual(8);
+  }
   await page.clock.install();
   await page.screenshot({
     path: `.tmp/ui-review/drink-ux-${info.project.name}.png`,

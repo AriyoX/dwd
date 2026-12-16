@@ -323,6 +323,12 @@ describe('custom drink editor', () => {
     expect(
       native('Text').filter((node) => node.props['accessibilityLabel'] === '2 planned'),
     ).toHaveLength(1);
+    await press('Main drink, Shot');
+    const selectedDrinks = native('Pressable')
+      .filter((button) => button.props['accessibilityState']?.selected)
+      .map((button) => String(button.props['accessibilityLabel']));
+    expect(selectedDrinks).toContain('Main drink, Shot');
+    expect(selectedDrinks).not.toContain('Main drink, House wine');
     await press('Plan fewer Shot');
     expect(text()).toContain('Add to plan · 2 planned');
     expect(

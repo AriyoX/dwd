@@ -12,7 +12,7 @@ export function QuickLogShell({ children }: { children: ReactNode }) {
       className="page-shell quick-log-shell"
       style={{
         maxWidth: 620,
-        paddingBottom: 'calc(48px + env(safe-area-inset-bottom) + var(--quick-ad-height, 0px))',
+        paddingBottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
       }}
     >
       <Suspense fallback={<p role="status">Opening device logs…</p>}>

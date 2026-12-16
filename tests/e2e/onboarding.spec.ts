@@ -68,7 +68,9 @@ test('real local signup, draft recovery, water-only night, support and history',
   await expect(page.getByRole('heading', { name: 'Chaser-only test night' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Chaser', exact: true }).click();
-  await expect(page.getByText('Your plan · 1 chaser', { exact: true })).toBeVisible();
+  const tally = page.locator('[data-tour="plan"]');
+  await expect(tally.getByText('Chaser only', { exact: true })).toBeVisible();
+  await expect(tally.getByText('0 drinks · 1 chaser', { exact: true })).toBeVisible();
   // The count is optimistic. Wait for the idempotent save to settle before
   // navigating so WebKit does not abort the outstanding Server Action.
   await expect(page.getByRole('button', { name: 'Chaser', exact: true })).toBeEnabled();
@@ -110,10 +112,9 @@ test('real local signup, draft recovery, water-only night, support and history',
   const summary = page.url();
   await page.getByRole('link', { name: 'Night history', exact: true }).click();
   await expect(page).toHaveURL(/\/history$/);
-  await expect(page.getByRole('link', { name: /Chaser-only test night/ })).toHaveAttribute(
-    'href',
-    new URL(summary).pathname,
-  );
+  await expect(
+    page.getByRole('link', { name: /You hosted.*Chaser-only test night/ }),
+  ).toHaveAttribute('href', new URL(summary).pathname);
   await page.goto('/feedback');
   await page
     .getByLabel('What happened?')

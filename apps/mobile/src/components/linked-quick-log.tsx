@@ -22,7 +22,7 @@ import { actorClient } from '@/lib/actor-client';
 import { pendingForSnapshot } from '@/lib/offline-logging';
 import { Screen, Panel, Notice } from './screen';
 import { Action, PrimaryButton } from './primary-button';
-import { useQuickLogAds } from './quick-log-ads';
+import { QuickLogAds } from './quick-log-ads';
 import { NightActivity } from './night-activity';
 import { QuickNightActivity } from './quick-night-activity';
 import { SessionTally } from './session-tally';
@@ -41,7 +41,6 @@ export function LinkedQuickLog({
   onStart: () => void;
   issue: string | null;
 }) {
-  const ads = useQuickLogAds();
   const destination = quickLinkedNight(quick);
   if (!destination) throw new Error('This session has no linked night.');
   const link = destination;
@@ -123,7 +122,7 @@ export function LinkedQuickLog({
       );
   }
   return (
-    <Screen hidePermissionReminder contentStyle={{ gap: 16 }} footer={ads}>
+    <Screen hidePermissionReminder contentStyle={{ gap: 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ ...typography.sectionTitle, flex: 1 }}>Quick Log</Text>
         <Action
@@ -179,9 +178,10 @@ export function LinkedQuickLog({
             <Ionicons name="moon-outline" size={22} color={colors.primary} />
             <Text style={{ ...typography.sectionTitle, flex: 1 }}>{snapshot.night.title}</Text>
             <Text style={typography.body}>{active ? 'Linked' : 'Ended'}</Text>
+            <Ionicons name="chevron-forward" size={20} color={colors.primary} accessible={false} />
           </Action>
           <SessionTally
-            scope="Your total for this night"
+            scope="Night total"
             status={finished ? 'Quick Log finished' : undefined}
             drinks={
               member.drinkLogs.filter((entry) => !entry.deletedAt).length +
@@ -253,11 +253,6 @@ export function LinkedQuickLog({
             }}
           />
           <QuickNightActivity member={member} refresh={refresh} />
-          <PrimaryButton
-            label="View night"
-            variant="secondary"
-            onPress={() => router.dismissTo(`/night/${link.nightId}`)}
-          />
           {!finished ? (
             <PrimaryButton
               label="Finish session"
@@ -277,6 +272,7 @@ export function LinkedQuickLog({
       {logging.notice || action.notice ? (
         <Notice message={logging.notice ?? action.notice ?? ''} />
       ) : null}
+      <QuickLogAds />
     </Screen>
   );
 }

@@ -8,18 +8,13 @@ import { TonightBanners } from './tonight-banners';
 
 const dismissal = createAdDismissal();
 
-export function useQuickLogAds() {
+export function QuickLogAds() {
   const hidden = useSyncExternalStore(dismissal.subscribe, dismissal.isHidden);
-  return hidden ? null : <QuickLogAds />;
-}
-
-function QuickLogAds() {
   const { colors, reduceTransparency } = useTheme();
+  if (hidden) return null;
   return (
     <View
       style={{
-        // Keep the previous banner width after removing the 8px frame and border.
-        marginHorizontal: 9,
         borderRadius: 20,
         boxShadow: '0 8px 32px #160b1230',
       }}

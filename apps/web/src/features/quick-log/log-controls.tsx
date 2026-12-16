@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { GlassWater, Plus, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, GlassWater, Plus, Undo2 } from 'lucide-react';
 import type { PlanItemInput } from '@dwd/core';
 import { Button } from '@/components/ui/button';
 import styles from './quick-log.module.css';
@@ -12,6 +12,7 @@ export function QuickLogControls({
   accessibleLabel = label,
   detail,
   mainDrink,
+  plan,
   onEditMain,
   disabled,
   canUndo = true,
@@ -32,6 +33,7 @@ export function QuickLogControls({
   onShot?: () => void;
   detail?: string;
   mainDrink?: Pick<PlanItemInput, 'label' | 'volumeMl' | 'abvPercent'> | undefined;
+  plan?: ReactNode;
   onEditMain?: (() => void) | undefined;
   disabled: boolean;
   canUndo?: boolean;
@@ -46,22 +48,6 @@ export function QuickLogControls({
 }) {
   return (
     <div className={styles['logControl']}>
-      {mainDrink ? (
-        <div className={`main-drink ${styles['mainDrink']}`} role="group" aria-label="Main drink">
-          <div className={styles['mainDrinkCopy']}>
-            <span className="small">Main drink</span>
-            <strong>{mainDrink.label}</strong>
-            <span className="small">
-              {mainDrink.volumeMl} ml · {mainDrink.abvPercent}%
-            </span>
-          </div>
-          {onEditMain ? (
-            <Button type="button" variant="ghost" disabled={disabled} onClick={onEditMain}>
-              Adjust
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
       <Button
         type="button"
         className={styles['tap']}
@@ -75,11 +61,7 @@ export function QuickLogControls({
         <span>{label}</span>
       </Button>
       {!mainDrink && detail ? <span className="muted small">{detail}</span> : null}
-      <div
-        className={styles['secondaryActions']}
-        data-quick-actions={onShot ? '' : undefined}
-        data-tour="drink-options"
-      >
+      <div className={styles['secondaryActions']} data-tour="drink-options">
         {onShot && (
           <Button
             type="button"
@@ -91,6 +73,17 @@ export function QuickLogControls({
             <Plus size={18} aria-hidden="true" /> Shot
           </Button>
         )}
+        {onChoose ? (
+          <Button
+            type="button"
+            variant="secondary"
+            aria-label="Choose another drink"
+            disabled={disabled}
+            onClick={onChoose}
+          >
+            <ArrowLeftRight size={20} aria-hidden="true" /> Another drink
+          </Button>
+        ) : null}
         {!hideChaser && (
           <Button
             type="button"
@@ -113,12 +106,25 @@ export function QuickLogControls({
         >
           <Undo2 size={18} aria-hidden="true" /> Undo
         </Button>
-        {onChoose ? (
-          <Button type="button" variant="secondary" disabled={disabled} onClick={onChoose}>
-            Choose another drink
-          </Button>
-        ) : null}
       </div>
+      {mainDrink && (
+        <div className={`main-drink ${styles['mainDrink']}`} role="group" aria-label="Main drink">
+          <div className={styles['mainDrinkCopy']}>
+            <div>
+              <strong>{mainDrink.label}</strong>
+              <span>
+                {mainDrink.volumeMl} ml · {mainDrink.abvPercent}%
+              </span>
+            </div>
+            {plan}
+          </div>
+          {onEditMain && (
+            <Button type="button" variant="ghost" disabled={disabled} onClick={onEditMain}>
+              Adjust
+            </Button>
+          )}
+        </div>
+      )}
       {children}
     </div>
   );

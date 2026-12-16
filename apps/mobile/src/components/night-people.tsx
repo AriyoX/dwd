@@ -26,31 +26,77 @@ export function NightPeople({
   busy,
   refresh,
   onSelectLogger,
+  onInvite,
 }: {
   snapshot: NightSnapshot;
   busy: boolean;
   refresh: () => Promise<void>;
   onSelectLogger: (id: string) => void;
+  onInvite?: (() => void) | undefined;
 }) {
   const router = useRouter();
   const { client } = useSupabase();
   const { colors, typography } = useTheme();
   const action = useNightAction(refresh);
   const checkIns = useCheckIns(snapshot, refresh);
+  const { canAddGuest } = nightAccess(snapshot);
   const disabled = busy || action.busy || checkIns.busy;
   const [expanded, setExpanded] = useState<string | null>(null);
   return (
     <View style={{ gap: 16 }}>
-      <Text accessibilityRole="header" style={typography.sectionTitle}>
-        Your people · {snapshot.members.filter((person) => !person.leftAt).length} here
-      </Text>
-      <Text style={typography.body}>
-        The host can log for everyone. You can also let a friend log your planned drinks and chasers
-        for this night.
-      </Text>
-      <Panel style={{ gap: 0 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 12,
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <Text accessibilityRole="header" style={typography.sectionTitle}>
+          Group
+        </Text>
+        <Text style={typography.body}>
+          {snapshot.members.filter((person) => !person.leftAt).length} here
+        </Text>
+      </View>
+      {(onInvite || canAddGuest) && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {onInvite && (
+            <View style={{ flexGrow: 1, flexBasis: 144 }}>
+              <PrimaryButton
+                label="Share invite"
+                icon="share-outline"
+                disabled={disabled}
+                onPress={onInvite}
+              />
+            </View>
+          )}
+          {canAddGuest && (
+            <View style={{ flexGrow: 1, flexBasis: 144 }}>
+              <PrimaryButton
+                label="Add person"
+                icon="person-add-outline"
+                variant="secondary"
+                disabled={disabled}
+                onPress={() => router.push(`/night/${snapshot.night.id}/guest`)}
+              />
+            </View>
+          )}
+        </View>
+      )}
+      {snapshot.currentUserId !== snapshot.night.hostUserId && (
+        <Text style={typography.body}>The host can log for everyone.</Text>
+      )}
+      <Panel style={{ gap: 0, paddingHorizontal: 16, paddingVertical: 2, borderWidth: 0 }}>
         {groupRoster(snapshot).map((member, index) => {
           const access = nightAccess(snapshot, member.id);
+          const earlier = quickCounts(member.quickLogs ?? []);
+          const drinks =
+            member.drinkLogs.filter((entry) => !entry.deletedAt).length + earlier.drink;
+          const chasers =
+            member.waterLogs.filter((entry) => !entry.deletedAt).length + earlier.chaser;
+          const plan = member.planItems.filter((item) => !item.archivedAt);
           return (
             <View
               key={member.id}
@@ -80,8 +126,7 @@ export function NightPeople({
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
                     {member.displayName}
-                    {member.role === 'host' ? ' · Host' : ''}
-                    {member.userId === snapshot.currentUserId ? ' · You' : ''}
+                    {member.userId === snapshot.currentUserId ? ' (you)' : ''}
                   </Text>
                   <Text style={typography.body}>
                     {member.leftAt !== null
@@ -94,27 +139,22 @@ export function NightPeople({
                           ? 'Can log for you'
                           : member.planSetupCompletedAt === null
                             ? 'No plan yet'
-                            : !member.planItems.some((p) => !p.archivedAt)
+                            : !plan.length
                               ? 'Chaser only'
-                              : `${member.planItems.filter((p) => !p.archivedAt).reduce((sum, p) => sum + p.plannedQuantity, 0)} planned`}
+                              : `${plan.reduce((sum, p) => sum + p.plannedQuantity, 0)} planned`}
                   </Text>
                 </View>
+                {member.role === 'host' && <Text style={typography.body}>Host</Text>}
               </View>
               <Text
                 style={{
-                  ...typography.body,
                   color: colors.text,
-                  padding: 12,
-                  borderRadius: 14,
-                  backgroundColor: colors.surfaceSoft,
+                  fontSize: 16,
+                  fontWeight: '500',
+                  fontVariant: ['tabular-nums'],
                 }}
               >
-                {quickTotalsLabel(
-                  member.drinkLogs.filter((l) => !l.deletedAt).length +
-                    quickCounts(member.quickLogs ?? []).drink,
-                  member.waterLogs.filter((l) => !l.deletedAt).length +
-                    quickCounts(member.quickLogs ?? []).chaser,
-                )}
+                {quickTotalsLabel(drinks, chasers)}
               </Text>
               {hasQuickLogs(member.quickLogs) ? (
                 <Text style={typography.body}>
@@ -257,15 +297,6 @@ export function NightPeople({
           );
         })}
       </Panel>
-      {nightAccess(snapshot).canAddGuest ? (
-        <PrimaryButton
-          label="Add person"
-          icon="person-add-outline"
-          variant="secondary"
-          disabled={disabled}
-          onPress={() => router.push(`/night/${snapshot.night.id}/guest`)}
-        />
-      ) : null}
       {action.issue ? <Notice error message={action.issue} /> : null}
       {action.notice ? <Notice dismissible message={action.notice} /> : null}
     </View>

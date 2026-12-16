@@ -72,9 +72,9 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
-async function mount() {
+async function mount(compact = false) {
   await act(() => {
-    root = create(createElement(TonightBanners), {
+    root = create(createElement(TonightBanners, { compact }), {
       createNodeMock: (element) =>
         String(element.type) === 'ScrollView' ? { scrollTo: runtime.scroll } : null,
     });
@@ -283,6 +283,17 @@ describe('Tonight banner placement', () => {
       vi.advanceTimersByTime(5000);
     });
     expect(runtime.scroll).toHaveBeenLastCalledWith({ x: 344, animated: true });
+  });
+
+  it('keeps the Quick Log banner still while logging', async () => {
+    vi.useFakeTimers();
+    await mount(true);
+    expect(banners().length).toBeGreaterThan(1);
+    runtime.scroll.mockClear();
+    await act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(runtime.scroll).not.toHaveBeenCalled();
   });
 
   it('does not rotate automatically with reduced motion or during touch interaction', async () => {

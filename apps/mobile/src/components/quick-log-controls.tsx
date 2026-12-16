@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import type { PlanItemInput } from '@dwd/core';
 import { useTheme } from '@/providers/theme-provider';
-import { Action, PrimaryButton } from './primary-button';
+import { Action } from './primary-button';
 
 /** Keep the familiar Quick Log controls in both local sessions and planned nights. */
 export function QuickLogControls({
@@ -44,69 +44,20 @@ export function QuickLogControls({
   children?: ReactNode;
 }) {
   const { colors, typography } = useTheme();
-  const { width, height, fontScale } = useWindowDimensions();
-  const compact = height < 800 && fontScale <= 1.15;
-  const size = Math.min(width - 76, Math.max(232, 168 * fontScale));
+  const { width, fontScale } = useWindowDimensions();
+  const size = Math.min(width - 48, Math.max(232, 168 * fontScale));
+  const blocked = disabled || busy;
   return (
-    <View style={{ alignItems: 'center', gap: compact ? 8 : 12, paddingVertical: compact ? 0 : 4 }}>
-      {mainDrink ? (
-        <View
-          style={{
-            alignSelf: 'stretch',
-            paddingVertical: compact ? 6 : 10,
-            paddingHorizontal: 14,
-            borderRadius: 18,
-            gap: 2,
-            borderWidth: 1,
-            borderColor: colors.selectedBorder,
-            backgroundColor: colors.primarySoft,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>
-                Main drink
-              </Text>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'baseline',
-                  flexWrap: 'wrap',
-                  columnGap: 8,
-                }}
-              >
-                <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>
-                  {mainDrink.label}
-                </Text>
-                <Text style={typography.body}>
-                  {detail ?? `${mainDrink.volumeMl} ml · ${mainDrink.abvPercent}%`}
-                </Text>
-              </View>
-            </View>
-            {onEditPlan ? (
-              <Action
-                label="Edit plan"
-                disabled={disabled || busy}
-                onPress={onEditPlan}
-                style={{ justifyContent: 'center', paddingHorizontal: 8 }}
-              >
-                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
-                  Edit plan
-                </Text>
-              </Action>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+    <View style={{ alignItems: 'center', gap: 20 }}>
       <Action
         label={accessibleLabel}
-        disabled={disabled || busy}
+        disabled={blocked}
         busy={busy}
         onPress={onLog}
         containerStyle={{ width: size, maxWidth: '100%' }}
         style={{
           width: '100%',
-          minHeight: size,
+          aspectRatio: 1,
           padding: 24,
           gap: 12,
           justifyContent: 'center',
@@ -123,6 +74,7 @@ export function QuickLogControls({
           <Ionicons name="add" size={52} color={colors.onPrimary} accessible={false} />
         )}
         <Text
+          numberOfLines={3}
           style={{
             color: colors.onPrimary,
             fontSize: 22,
@@ -140,54 +92,118 @@ export function QuickLogControls({
       <View
         style={{
           flexDirection: 'row',
+          gap: 12,
           flexWrap: 'wrap',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: onShot ? 4 : 12,
+          alignSelf: 'center',
+          width: '100%',
+          maxWidth: 416,
         }}
       >
-        {onShot ? (
-          <Action
+        {onShot && (
+          <LogAction
+            icon="add-outline"
             label="Log a shot"
-            disabled={disabled || busy}
+            text="Shot"
+            disabled={blocked}
             onPress={onShot}
-            style={{
-              paddingHorizontal: 12,
-              borderRadius: 18,
-              backgroundColor: colors.surfaceSoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>+ Shot</Text>
-          </Action>
-        ) : null}
-        {!hideChaser && (
-          <PrimaryButton
-            label="Chaser"
-            icon="water-outline"
-            variant="water"
-            disabled={disabled || busy}
-            onPress={onChaser}
           />
         )}
-        <PrimaryButton
-          label={undoLabel}
+        {onChoose && (
+          <LogAction
+            icon="swap-horizontal-outline"
+            label="Choose another drink"
+            text="Another drink"
+            disabled={blocked}
+            onPress={onChoose}
+          />
+        )}
+        {!hideChaser && (
+          <LogAction icon="water-outline" label="Chaser" disabled={blocked} onPress={onChaser} />
+        )}
+        <LogAction
           icon="arrow-undo-outline"
-          variant="quiet"
+          label={undoLabel}
+          text="Undo"
           disabled={(undoDisabled ?? disabled) || busy || !canUndo}
           onPress={onUndo}
         />
       </View>
-      {onChoose ? (
-        <PrimaryButton
-          label="Choose another drink"
-          variant="secondary"
-          disabled={disabled || busy}
-          onPress={onChoose}
-        />
-      ) : null}
+      {mainDrink && (
+        <View
+          style={{
+            alignSelf: 'stretch',
+            paddingTop: 12,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <View style={{ flexBasis: 150, flexGrow: 1, gap: 3 }}>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>
+              {mainDrink.label}
+            </Text>
+            <Text style={typography.body}>
+              {detail ?? `${mainDrink.volumeMl} ml · ${mainDrink.abvPercent}%`}
+            </Text>
+          </View>
+          {onEditPlan && (
+            <Action
+              label="Edit plan"
+              disabled={blocked}
+              onPress={onEditPlan}
+              style={{ justifyContent: 'center', paddingHorizontal: 8 }}
+            >
+              <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
+                Edit plan
+              </Text>
+            </Action>
+          )}
+        </View>
+      )}
       {children}
     </View>
+  );
+}
+
+function LogAction({
+  icon,
+  label,
+  text = label,
+  disabled,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  text?: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <Action
+      label={label}
+      disabled={disabled}
+      onPress={onPress}
+      containerStyle={{ flexGrow: 1, flexShrink: 1, flexBasis: 80 * fontScale }}
+      style={{
+        flexGrow: 1,
+        minHeight: 76,
+        alignItems: 'center',
+        backgroundColor: colors.surfaceSoft,
+        borderRadius: 16,
+        paddingVertical: 14,
+        paddingHorizontal: 4,
+        gap: 6,
+      }}
+    >
+      <Ionicons name={icon} size={22} color={colors.primary} accessible={false} />
+      <Text style={{ color: colors.text, textAlign: 'center', fontWeight: '600', fontSize: 15 }}>
+        {text}
+      </Text>
+    </Action>
   );
 }

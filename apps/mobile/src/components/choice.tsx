@@ -25,7 +25,9 @@ export function Choice({
       selected={selected}
       disabled={disabled}
       onPress={onPress}
+      containerStyle={compact ? { flexGrow: 1 } : undefined}
       style={{
+        flexGrow: 1,
         minHeight: 52,
         padding: compact ? 10 : 16,
         gap: compact ? 6 : 12,

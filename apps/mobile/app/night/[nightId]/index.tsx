@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invalidateAccountQuery } from '@/lib/account-query-state';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   calculatePlanTotal,
@@ -15,7 +14,6 @@ import {
   hasUnknownAmounts,
   quickCounts,
   quickMainDrink,
-  quickTotalsLabel,
 } from '@dwd/core';
 import { endNight, extendNight, leaveNight, softDeleteActivity, visibleAlerts } from '@dwd/data';
 import { Choice } from '@/components/choice';
@@ -24,6 +22,7 @@ import { NightPeople } from '@/components/night-people';
 import { NightCheckIns } from '@/components/night-check-ins';
 import { NightActivity } from '@/components/night-activity';
 import { Action, PrimaryButton } from '@/components/primary-button';
+import { SessionTally } from '@/components/session-tally';
 import { QuickLogControls } from '@/components/quick-log-controls';
 import { MemoryPrompt } from '@/components/memory-prompt';
 import { QuickLogReturn } from '@/components/quick-log-return';
@@ -124,6 +123,7 @@ export default function NightScreen() {
           record.status !== 'needs_confirmation',
       )
     : [];
+  const earlier = quickCounts(member?.quickLogs ?? []);
   const quick = member ? quickMainDrink(member) : undefined;
   const mainBottle = snapshot?.sharedBottles?.find((b) => b.id === quick?.sharedBottleId);
   const planned = calculatePlanTotal(member?.planItems.filter((p) => !p.archivedAt) ?? []);
@@ -316,7 +316,12 @@ export default function NightScreen() {
       }
     >
       <Stack.Screen
-        options={{ title: snapshot?.night.status === 'ended' ? 'Night ended' : 'Tonight' }}
+        options={{
+          title:
+            snapshot?.night.status === 'ended'
+              ? 'Night ended'
+              : (snapshot?.night.title ?? 'Tonight'),
+        }}
       />
       {status !== 'signed-in' ? (
         <Panel>
@@ -329,24 +334,30 @@ export default function NightScreen() {
         <LoadingPanel />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text accessibilityRole="header" style={typography.sectionTitle}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {snapshot.night.status === 'ended' ? (
+              <Text accessibilityRole="header" style={{ ...typography.sectionTitle, flexGrow: 1 }}>
                 {snapshot.night.title}
               </Text>
-              <Text style={typography.body}>
-                {snapshot.night.status === 'ended'
-                  ? 'Ended'
-                  : `Until ${new Date(snapshot.night.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: snapshot.night.timezone })}`}
+            ) : (
+              <Text style={{ ...typography.body, flexGrow: 1 }}>
+                Until{' '}
+                {new Date(snapshot.night.endsAt).toLocaleTimeString([], {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  timeZone: snapshot.night.timezone,
+                })}
               </Text>
-            </View>
+            )}
             {snapshot.night.status === 'active' && (
               <Action
                 label="Memories"
                 onPress={() => router.push(`/night/${nightId}/photos`)}
-                style={{ minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+                style={{ minWidth: 48, justifyContent: 'center', paddingHorizontal: 8 }}
               >
-                <Ionicons name="images-outline" color={colors.primary} size={24} />
+                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
+                  Memories
+                </Text>
               </Action>
             )}
             <Action
@@ -385,30 +396,23 @@ export default function NightScreen() {
           ) : snapshot.night.status === 'active' && section === 'Tonight' && member ? (
             <>
               {manageable.length > 1 ? (
-                <View style={{ gap: 8 }}>
-                  <Text style={typography.body}>
-                    Logging for {member.id === actor?.id ? 'you' : member.displayName}
-                  </Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 8, padding: 4 }}
-                  >
-                    {manageable.map((person) => (
-                      <View key={person.id} style={{ minWidth: 120, maxWidth: 220 }}>
-                        <Choice
-                          compact
-                          label={person.id === actor?.id ? 'You' : person.displayName}
-                          selected={person.id === member.id}
-                          disabled={busy || logging.busy}
-                          onPress={() =>
-                            setSelection({ destination: memberId, memberId: person.id })
-                          }
-                        />
-                      </View>
-                    ))}
-                  </ScrollView>
-                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, padding: 4 }}
+                >
+                  {manageable.map((person) => (
+                    <View key={person.id} style={{ minWidth: 120, maxWidth: 220 }}>
+                      <Choice
+                        compact
+                        label={person.id === actor?.id ? 'You' : person.displayName}
+                        selected={person.id === member.id}
+                        disabled={busy || logging.busy}
+                        onPress={() => setSelection({ destination: memberId, memberId: person.id })}
+                      />
+                    </View>
+                  ))}
+                </ScrollView>
               ) : null}
               {online !== false &&
               !cached &&
@@ -421,39 +425,48 @@ export default function NightScreen() {
                   nightId={nightId}
                 />
               ) : null}
-              <Panel style={{ padding: 16, gap: 12 }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    ...typography.sectionTitle,
-                    textAlign: 'center',
-                    fontVariant: ['tabular-nums'],
-                  }}
-                >
-                  {quickTotalsLabel(
+              <View style={{ gap: 20 }}>
+                <SessionTally
+                  scope={
+                    member.id === actor?.id
+                      ? member.displayName
+                      : `Logging for ${member.displayName}`
+                  }
+                  drinks={
                     drinks.length +
-                      quickCounts(member.quickLogs ?? []).drink +
-                      pending.filter((record) => record.kind === 'alcohol').length,
+                    earlier.drink +
+                    pending.filter((record) => record.kind === 'alcohol').length
+                  }
+                  chasers={
                     water.length +
-                      quickCounts(member.quickLogs ?? []).chaser +
-                      pending.filter((record) => record.kind === 'water').length,
-                  )}
-                </Text>
-                <Text style={typography.body}>
-                  {hasUnknownAmounts(member.quickLogs)
-                    ? 'Some drink sizes are unknown. Plan progress cannot be shown.'
-                    : member.planSetupCompletedAt === null
-                      ? delegated
-                        ? `${member.displayName} needs to choose a drink before you can log it for them.`
-                        : 'Choose a plan to start'
-                      : planned === 0
-                        ? 'Chaser-only plan'
-                        : planStatus === 'within_plan'
-                          ? 'Within plan'
-                          : planStatus === 'reached'
-                            ? 'Plan reached'
-                            : 'Over plan'}
-                </Text>
+                    earlier.chaser +
+                    pending.filter((record) => record.kind === 'water').length
+                  }
+                  highlight={planStatus === 'exceeded' || (planned > 0 && planStatus === 'reached')}
+                  status={
+                    hasUnknownAmounts(member.quickLogs)
+                      ? undefined
+                      : member.planSetupCompletedAt === null
+                        ? 'Plan not set'
+                        : planned === 0 && planStatus !== 'exceeded'
+                          ? 'Chaser only'
+                          : planStatus === 'within_plan'
+                            ? 'Within plan'
+                            : planStatus === 'reached'
+                              ? 'Plan reached'
+                              : 'Over plan'
+                  }
+                />
+                {hasUnknownAmounts(member.quickLogs) && (
+                  <Text style={typography.body}>
+                    Some drinks have no size, so plan progress is unavailable.
+                  </Text>
+                )}
+                {delegated && !quick && member.planSetupCompletedAt === null && (
+                  <Text style={typography.body}>
+                    {member.displayName} needs to choose a drink before you can log it for them.
+                  </Text>
+                )}
                 {allowed ? (
                   <QuickLogControls
                     mainDrink={quick}
@@ -535,7 +548,7 @@ export default function NightScreen() {
                   </Text>
                 ) : null}
                 <QuickNightActivity member={member} refresh={refresh} />
-              </Panel>
+              </View>
               {allowed && !delegated ? (
                 <View style={{ gap: 12 }}>
                   <PrimaryButton
@@ -664,21 +677,12 @@ export default function NightScreen() {
           )}
           {section === 'Group' && nightStatus === 'active' && (
             <>
-              {host ? (
-                <PrimaryButton
-                  label="Share invite"
-                  icon="share-outline"
-                  variant="secondary"
-                  busy={busy}
-                  disabled={logging.busy}
-                  onPress={() => router.push(`/night/${nightId}/invite`)}
-                />
-              ) : null}
               <NightPeople
                 key={`${snapshot.currentUserId}:${nightId}`}
                 snapshot={snapshot}
                 busy={busy || logging.busy}
                 refresh={refresh}
+                onInvite={host ? () => router.push(`/night/${nightId}/invite`) : undefined}
                 onSelectLogger={(id) => {
                   setSelection({ destination: memberId, memberId: id });
                   showSection('Tonight');

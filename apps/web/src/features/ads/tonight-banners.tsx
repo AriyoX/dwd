@@ -125,13 +125,23 @@ export function TonightBanners({ compact = false }: { compact?: boolean }) {
   }, [ads.length]);
 
   useEffect(() => {
-    if (ads.length < 2 || hovered || focused || touching || !visible || !inView || reduced) return;
+    if (
+      compact ||
+      ads.length < 2 ||
+      hovered ||
+      focused ||
+      touching ||
+      !visible ||
+      !inView ||
+      reduced
+    )
+      return;
     const timer = setTimeout(() => {
       const next = (active + 1) % ads.length;
       show(next, next !== 0);
     }, 5000);
     return () => clearTimeout(timer);
-  }, [active, ads, hovered, focused, touching, visible, inView, reduced, show]);
+  }, [compact, active, ads, hovered, focused, touching, visible, inView, reduced, show]);
 
   if (!ads.length) return null;
   return (

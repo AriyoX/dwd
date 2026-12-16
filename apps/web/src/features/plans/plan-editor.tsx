@@ -1,6 +1,6 @@
 'use client';
 
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import {
   DRINK_PRESETS,
@@ -119,12 +119,12 @@ export function PlanEditor({
           <div className="row-between">
             <strong>{items.length ? 'Add to plan' : 'Choose drinks'}</strong>
             {items.length > 0 && (
-              <span className="pill" role="status">
+              <span className="small muted" role="status">
                 {items.reduce((sum, item) => sum + Number(item.plannedQuantity), 0)} planned
               </span>
             )}
           </div>
-          <div className="preset-grid" aria-label="Drink presets">
+          <div className={styles['presets']} role="group" aria-label="Drink presets">
             {DRINK_PRESETS.map((preset) => (
               <Button
                 key={preset.id}
@@ -133,8 +133,11 @@ export function PlanEditor({
                 disabled={items.length >= 20 && matchingPresetIndex(items, preset) === -1}
                 onClick={() => addPreset(preset)}
               >
-                <Plus aria-hidden="true" size={18} /> {preset.label}
-                {preset.estimate === true ? ' · estimate' : ''}
+                <span>
+                  {preset.label}
+                  {preset.estimate && <small> (estimate)</small>}
+                </span>
+                <Plus aria-hidden="true" size={18} />
               </Button>
             ))}
             <Button
@@ -143,16 +146,17 @@ export function PlanEditor({
               disabled={items.length >= 20}
               onClick={addCustom}
             >
-              <Plus aria-hidden="true" size={18} /> Custom
+              <span>Custom drink</span> <Plus aria-hidden="true" size={18} />
             </Button>
           </div>
-          {items.length > 0 && <p className="muted small">The circle logs your main drink.</p>}
+          {items.length > 1 && <p className="muted small">The circle logs your main drink.</p>}
           {items.map((item, index) => {
             const domId = item.id ?? item.clientId ?? `item-${String(index)}`;
             const label = item.label || 'Custom drink';
             const quantity = Number(item.plannedQuantity);
             return (
               <div
+                role="group"
                 className="plan-item"
                 key={domId}
                 data-plan-item={domId}
@@ -204,7 +208,7 @@ export function PlanEditor({
                     </button>
                   </div>
                 </div>
-                <div className="row-between">
+                <div className={styles['itemActions']}>
                   <label className="radio-label">
                     <input
                       type="radio"
@@ -230,7 +234,8 @@ export function PlanEditor({
                   }}
                 >
                   <summary>
-                    {item.sharedBottleId ? 'Edit serving size' : 'Edit name, size or strength'}
+                    {item.sharedBottleId ? 'Edit serving size' : 'Edit drink'}
+                    <ChevronDown size={18} aria-hidden="true" />
                   </summary>
                   <div className="field-grid">
                     {item.sharedBottleId && (

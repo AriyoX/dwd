@@ -33,7 +33,7 @@ import { useOnboarding } from '@/providers/onboarding-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { LegalLinks } from '@/components/auth-chrome';
 import { useQuickSync } from '@/providers/quick-sync-provider';
-import { useQuickLogAds } from '@/components/quick-log-ads';
+import { QuickLogAds } from '@/components/quick-log-ads';
 import { LinkedQuickLog } from '@/components/linked-quick-log';
 import { SessionTally } from '@/components/session-tally';
 import { nightPrompt } from '@dwd/contracts';
@@ -52,7 +52,6 @@ export default function QuickLogScreen() {
   );
 }
 function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | undefined }) {
-  const ads = useQuickLogAds();
   const { store, state, scope } = useQuickLog(guest, selectedId);
   const { session: account } = useSupabase();
   const { complete: completeIntroduction } = useOnboarding();
@@ -191,7 +190,7 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
       />
     );
   return (
-    <Screen hidePermissionReminder contentStyle={{ gap: 16 }} footer={ads}>
+    <Screen hidePermissionReminder contentStyle={{ gap: 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Action
           label="Back"
@@ -358,7 +357,7 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
           })
         }
       >
-        <Text style={{ ...typography.body, color: colors.muted, fontSize: 13 }}>
+        <Text style={typography.body}>
           {quickShotLabel(entries) || 'Chasers are non-alcoholic.'}
         </Text>
       </QuickLogControls>
@@ -395,14 +394,16 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
           <PrimaryButton label="Retry account saving" variant="quiet" onPress={retrySync} />
         </Panel>
       ) : null}
-      <Panel>
+      <Panel style={{ paddingVertical: expanded ? 12 : 4, paddingHorizontal: 16, borderWidth: 0 }}>
         <Action
           label="Recent activity"
           expanded={expanded}
           onPress={() => setExpanded((v) => !v)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
         >
-          <Text style={{ ...typography.sectionTitle, flex: 1 }}>Recent activity</Text>
+          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', flex: 1 }}>
+            Recent activity
+          </Text>
           <Ionicons
             name={expanded ? 'chevron-up' : 'chevron-down'}
             color={colors.primary}
@@ -526,6 +527,7 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
           }
         />
       ) : null}
+      <QuickLogAds />
       <LegalLinks />
       <Text style={{ ...typography.body, color: colors.muted, fontSize: 12 }}>
         Take your time. DWD cannot determine sobriety or driving safety.
