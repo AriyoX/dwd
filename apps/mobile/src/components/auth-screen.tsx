@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, type TextInput } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -8,7 +8,6 @@ import { Action, PrimaryButton } from '@/components/primary-button';
 import { AuthHeader, LegalLinks } from '@/components/auth-chrome';
 import { GoogleButton } from '@/components/google-button';
 import { AppleButton } from '@/components/apple-button';
-import { Ionicons } from '@expo/vector-icons';
 import { LoadingPanel, Notice, Panel, Screen, ScreenHeading } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { authCallbackUrl, authHandoff } from '@/lib/auth-state';
@@ -30,8 +29,8 @@ import { useTheme } from '@/providers/theme-provider';
 
 WebBrowser.maybeCompleteAuthSession();
 const headings: Record<AuthMode, string> = {
-  login: 'Welcome back.',
-  signup: 'Create your\naccount.',
+  login: 'Sign in',
+  signup: 'Create account',
   confirm: 'Confirm your email',
   recover: 'Reset password',
   reset: 'Choose a new password',
@@ -73,6 +72,10 @@ function AuthForm({
   } = useSupabase();
   const { colors, typography } = useTheme();
   const handoff = authHandoff();
+  const displayNameInput = useRef<TextInput>(null);
+  const passwordInput = useRef<TextInput>(null);
+  const repeatInput = useRef<TextInput>(null);
+  const codeInput = useRef<TextInput>(null);
   const [email, setEmail] = useState(() => handoff.read().email);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -201,6 +204,17 @@ function AuthForm({
   const profilePending = session && mode !== 'reset' && profileStatus === 'loading';
   const showEmail = ['login', 'signup', 'confirm', 'recover'].includes(mode);
   const showPassword = ['login', 'signup', 'reset'].includes(mode);
+  const nextAfterEmail =
+    mode === 'signup'
+      ? displayNameInput
+      : mode === 'confirm'
+        ? codeInput
+        : mode === 'login'
+          ? passwordInput
+          : null;
+  const submitEmail = () => {
+    if (!busy && ((mode !== 'signup' && mode !== 'complete') || adult)) void run(submit);
+  };
   const labels: Record<AuthMode, string> = {
     login: 'Sign in',
     signup: 'Create account',
@@ -220,39 +234,7 @@ function AuthForm({
   return (
     <Screen contentStyle={{ gap: 24, paddingBottom: 24 }}>
       <AuthHeader back={mode !== 'reset' && mode !== 'complete'} disabled={busy} />
-      <ScreenHeading
-        title={headings[mode]}
-        leading={
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 18,
-              backgroundColor:
-                mode === 'recover' || mode === 'reset' ? colors.waterSoft : colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            accessible={false}
-          >
-            <Ionicons
-              name={
-                mode === 'login'
-                  ? 'moon-outline'
-                  : mode === 'signup'
-                    ? 'person-add-outline'
-                    : mode === 'confirm'
-                      ? 'mail-open-outline'
-                      : mode === 'complete'
-                        ? 'person-outline'
-                        : 'key-outline'
-              }
-              size={28}
-              color={mode === 'recover' || mode === 'reset' ? colors.waterText : colors.primary}
-            />
-          </View>
-        }
-      />
+      <ScreenHeading title={headings[mode]} />
       {status === 'unconfigured' ? (
         <Notice error message="DWD is unavailable. Try again." />
       ) : status === 'loading' || profilePending ? (
@@ -308,7 +290,7 @@ function AuthForm({
           {issue ? <Notice error message={issue} /> : null}
         </Panel>
       ) : (
-        <View style={{ gap: 20, backgroundColor: colors.surface, borderRadius: 24, padding: 20 }}>
+        <Panel>
           {sessionIssue ? <Notice error message={sessionIssue} /> : null}
           {handoff.read().next.startsWith('/join?') ? (
             <Notice message="Sign in or create an account to continue your invitation." />
@@ -344,6 +326,8 @@ function AuthForm({
           {showEmail ? (
             <TextField
               label="Email"
+              returnKeyType={nextAfterEmail ? 'next' : 'send'}
+              onSubmitEditing={nextAfterEmail ? () => nextAfterEmail.current?.focus() : submitEmail}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -358,6 +342,9 @@ function AuthForm({
           {mode === 'signup' || mode === 'complete' ? (
             <TextField
               label="Display name"
+              ref={displayNameInput}
+              returnKeyType={showPassword ? 'next' : 'done'}
+              onSubmitEditing={showPassword ? () => passwordInput.current?.focus() : submitEmail}
               value={name}
               onChangeText={setName}
               textContentType="name"
@@ -369,6 +356,9 @@ function AuthForm({
           {showPassword ? (
             <TextField
               label={mode === 'reset' ? 'New password' : 'Password'}
+              ref={passwordInput}
+              returnKeyType={mode === 'reset' ? 'next' : mode === 'login' ? 'go' : 'done'}
+              onSubmitEditing={mode === 'reset' ? () => repeatInput.current?.focus() : submitEmail}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -397,6 +387,9 @@ function AuthForm({
           {mode === 'reset' ? (
             <TextField
               label="Confirm new password"
+              ref={repeatInput}
+              returnKeyType="done"
+              onSubmitEditing={submitEmail}
               value={repeat}
               onChangeText={setRepeat}
               secureTextEntry
@@ -414,6 +407,9 @@ function AuthForm({
           {mode === 'confirm' ? (
             <TextField
               label="Confirmation code"
+              ref={codeInput}
+              returnKeyType="done"
+              onSubmitEditing={submitEmail}
               value={code}
               onChangeText={setCode}
               keyboardType="number-pad"
@@ -445,7 +441,7 @@ function AuthForm({
             busy={busyAction === 'email'}
             busyLabel={busyLabels[mode]}
             disabled={busy || ((mode === 'signup' || mode === 'complete') && !adult)}
-            onPress={() => void run(submit)}
+            onPress={submitEmail}
           />
           {mode === 'login' || mode === 'signup' ? (
             <PrimaryButton
@@ -505,7 +501,7 @@ function AuthForm({
               }
             />
           ) : null}
-        </View>
+        </Panel>
       )}
       {mode === 'complete' && session ? (
         <PrimaryButton

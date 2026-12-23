@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AuthHeader, LegalLinks } from '@/components/auth-chrome';
 import { NightArtwork } from '@/components/night-artwork';
@@ -12,6 +12,8 @@ export default function WelcomeScreen() {
   const { access, issue } = useSupabase();
   const { colors, typography } = useTheme();
   const router = useRouter();
+  const { height, fontScale } = useWindowDimensions();
+  const compact = height < 760 || fontScale > 1.2;
   return (
     <Screen contentStyle={{ gap: 24, paddingBottom: 24 }}>
       <AuthHeader />
@@ -23,12 +25,16 @@ export default function WelcomeScreen() {
       ) : (
         <>
           <View style={{ marginTop: 'auto', gap: 28 }}>
-            <NightArtwork />
+            <NightArtwork compact={compact} />
             <Text
               accessibilityRole="header"
-              style={{ ...typography.heading, fontSize: 44, lineHeight: 49 }}
+              style={
+                compact
+                  ? typography.heading
+                  : { ...typography.heading, fontSize: 44, lineHeight: 49 }
+              }
             >
-              Your night.{'\n'}Your pace.
+              Your night.{fontScale > 1.3 ? ' ' : '\n'}Your pace.
             </Text>
           </View>
           {issue ? <Notice error message={issue} /> : null}

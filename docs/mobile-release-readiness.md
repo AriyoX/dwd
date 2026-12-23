@@ -1,6 +1,6 @@
 # Mobile release readiness — 6 October 2026
 
-Use this document for the current release; earlier implementation notes describe the state before hosted deployment. The app is ready for a signed testing build after credentials are configured, but physical push, authentication, deep links and server-writing journeys still need acceptance testing.
+For the December iOS release, use the [DWD iOS 1.0 release record](ios-release-2026-12-22.md). The October notes below document the earlier implementation.
 
 For the owner-facing Windows-to-iPhone build steps, see [Build and test dwd on iPhone](ios-testflight.md). The October 7 update sets the installed name to **dwd** and adds a light/dark native logo splash. Both require a new native build. See [UX refinements](mobile-ux-refinement.md) for the active-night, invitation and Settings fixes; ads are now on the future roadmap alongside Live Activities in [the mobile baseline](mobile-ios-baseline.md).
 

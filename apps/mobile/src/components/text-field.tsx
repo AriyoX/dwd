@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type Ref } from 'react';
 import {
   InputAccessoryView,
   Keyboard,
@@ -29,6 +29,8 @@ export function TextField({
   multiline = false,
   error,
   returnKeyType,
+  ref,
+  onSubmitEditing,
 }: {
   label: string;
   value: string;
@@ -44,6 +46,8 @@ export function TextField({
   multiline?: boolean;
   error?: string | undefined;
   returnKeyType?: TextInputProps['returnKeyType'];
+  ref?: Ref<TextInput>;
+  onSubmitEditing?: TextInputProps['onSubmitEditing'];
 }) {
   const { colors, scheme } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -56,6 +60,7 @@ export function TextField({
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputFrame, focused && styles.focused]}>
         <TextInput
+          ref={ref}
           accessibilityLabel={label}
           accessibilityHint={error}
           accessibilityState={{ disabled: !editable }}
@@ -70,6 +75,8 @@ export function TextField({
           maxLength={maxLength}
           multiline={multiline}
           returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
+          submitBehavior={returnKeyType === 'next' ? 'submit' : undefined}
           textAlignVertical={multiline ? 'top' : 'center'}
           onChangeText={onChangeText}
           onBlur={() => setFocused(false)}
@@ -103,6 +110,7 @@ export function TextField({
       {error ? (
         <Text
           accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
           style={{ color: colors.error, fontSize: 14, lineHeight: 20 }}
         >
           {error}
@@ -150,5 +158,5 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       fontSize: 16,
     },
-    focused: { borderColor: colors.primary },
+    focused: { borderColor: colors.primary, borderWidth: 2, margin: -1 },
   });

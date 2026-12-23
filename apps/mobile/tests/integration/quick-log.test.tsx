@@ -19,7 +19,7 @@ const runtime = vi.hoisted(() => ({
   router: {
     push: vi.fn(),
     replace: vi.fn(),
-    canGoBack: () => false,
+    canGoBack: (): boolean => false,
     back: vi.fn(),
     setParams: vi.fn((params: { scope: string }) => {
       runtime.params = { ...runtime.params, ...params };
@@ -220,6 +220,13 @@ describe('native public Quick Log', () => {
       `/quick-transfer?scope=guest&sessionId=${store.session()?.id}`,
     );
     expect(runtime.router.push).toHaveBeenCalledWith('/auth/sign-in');
+  });
+  it('pops the previous route when Quick Log was opened from another screen', async () => {
+    const canGoBack = vi.spyOn(runtime.router, 'canGoBack').mockReturnValueOnce(true);
+    await render();
+    await press('Back');
+    expect(runtime.router.back).toHaveBeenCalled();
+    canGoBack.mockRestore();
   });
   it('takes signed-out guests back to Welcome and retains their logs', async () => {
     nativeQuickStore('guest').acknowledgeEligibility();

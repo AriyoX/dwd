@@ -43,11 +43,11 @@ export default defineConfig(
     rules: { 'jsx-a11y/alt-text': 'off' },
   },
   {
-    files: ['apps/mobile/plugins/*.cjs'],
+    files: ['apps/mobile/plugins/*.cjs', 'apps/mobile/metro.config.js'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       parserOptions: { project: null },
-      globals: { require: 'readonly', module: 'readonly' },
+      globals: { require: 'readonly', module: 'readonly', __dirname: 'readonly' },
     },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },

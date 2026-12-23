@@ -10,6 +10,15 @@ test-results/
 *.tsbuildinfo
 *.apk
 *.aab
+*.ipa
+*.mobileprovision
+*.p8
+*.p12
+*.jks
+*.keystore
+credentials.json
+google-services.json
+*service-account*.json
 .DS_Store
 Thumbs.db
 .vercel/

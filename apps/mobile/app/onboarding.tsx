@@ -70,11 +70,7 @@ export default function OnboardingScreen() {
                   Sign in
                 </Text>
               </Action>
-            ) : (
-              <Text style={{ color: colors.muted, fontSize: 13 }}>
-                {String(step + 1).padStart(2, '0')} / 03
-              </Text>
-            )}
+            ) : null}
           </View>
         </View>
       }
@@ -85,7 +81,7 @@ export default function OnboardingScreen() {
         variant="secondary"
         onPress={() => {
           complete();
-          router.push('/quick-log');
+          router.replace('/quick-log?scope=guest');
         }}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

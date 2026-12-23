@@ -109,6 +109,21 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 describe('native permission startup', () => {
+  it('hides the permission reminder on guest routes after an account visit', async () => {
+    await render();
+    expect(value.ready).toBe(true);
+    runtime.path = '/quick-log';
+    await render();
+    expect(value.dismissed).toBe(true);
+    runtime.path = '/';
+    await render();
+    expect(value.ready).toBe(true);
+    expect(value.dismissed).toBe(true);
+    runtime.path = '/welcome';
+    runtime.session = null;
+    await render();
+    expect(value.ready).toBe(false);
+  });
   it('asks on account screens and waits for notifications to close before requesting location', async () => {
     let answer!: (value: typeof denied) => void;
     runtime.pushAsk.mockReturnValueOnce(

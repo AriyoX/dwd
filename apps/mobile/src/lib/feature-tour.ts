@@ -4,7 +4,7 @@ export const FEATURE_TOUR_STEPS = [
     route: '/',
     title: 'Quick Log or Plan a Night',
     message:
-      'Tap the circle to log a drink. Use Shot, Chaser or Undo below it. In a night, use Edit plan to change your main drink.',
+      'Choose Quick Log for individual entries or plan a night with an end time and a main drink.',
   },
   {
     id: 'join',

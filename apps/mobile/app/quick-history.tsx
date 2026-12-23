@@ -10,7 +10,7 @@ import {
 import { useQuickSync } from '@/providers/quick-sync-provider';
 import { useQuickLog } from '@/hooks/use-quick-log';
 import { PrimaryButton } from '@/components/primary-button';
-import { Notice, Panel, Screen, ScreenHeading } from '@/components/screen';
+import { Notice, Panel, Screen } from '@/components/screen';
 import { useTheme } from '@/providers/theme-provider';
 import { confirmAction } from '@/lib/confirm';
 import { Disclosure } from '@/components/disclosure';
@@ -27,7 +27,6 @@ export default function QuickHistoryScreen() {
   );
   return (
     <Screen insetTop={false} hidePermissionReminder>
-      <ScreenHeading title="Past quick sessions" />
       {sessions.length ? (
         [...sessions]
           .sort(
@@ -165,7 +164,7 @@ export default function QuickHistoryScreen() {
         </Panel>
       ) : null}
       <PrimaryButton
-        label="Back to Quick Log"
+        label="Open Quick Log"
         variant="quiet"
         onPress={() =>
           router.replace({

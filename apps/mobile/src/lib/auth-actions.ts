@@ -44,6 +44,8 @@ export async function emailSignIn(
     handoff.confirmation(parsed.data.email);
     return 'confirm' as const;
   }
+  if (error?.name === 'AuthRetryableFetchError')
+    return fail('Could not connect. Check your connection and try again.');
   if (error) return fail('Email or password not accepted. Please try again.');
   return 'signed-in' as const;
 }
@@ -65,6 +67,8 @@ export async function emailSignUp(
       emailRedirectTo: redirectTo,
     },
   });
+  if (error?.name === 'AuthRetryableFetchError')
+    return fail('Could not connect. Check your connection and try again.');
   if (error) return fail('Could not create your account. Check the details or try signing in.');
   if (data.session) return 'signed-in' as const;
   handoff.confirmation(parsed.data.email, Date.now() + 60_000);

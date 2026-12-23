@@ -11,6 +11,7 @@ function check(url = '', key = '', environment: Record<string, string> = {}) {
       ...process.env,
       EXPO_PUBLIC_SUPABASE_URL: url,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+      EAS_BUILD_PROFILE: '',
       EAS_BUILD_PLATFORM: '',
       GOOGLE_SERVICES_JSON: '',
       EXPO_PUBLIC_EAS_PROJECT_ID: '',
@@ -40,6 +41,26 @@ describe('standalone account configuration', () => {
       const result = check(url, key);
       expect(result.status).toBe(1);
       expect(result.stderr).not.toContain(key);
+    }
+  });
+  it('guards production endpoints, iOS signing and the linked push project', () => {
+    const production = {
+      EAS_BUILD_PROFILE: 'production',
+      EAS_BUILD_PLATFORM: 'ios',
+      EXPO_PUBLIC_SITE_URL: 'https://dwd.ug',
+      DWD_APPLE_TEAM_ID: 'ABCDEF1234',
+    };
+    const hosted = 'https://example.supabase.co';
+    const key = 'sb_publishable_test';
+    expect(check(hosted, key, production).status).toBe(0);
+    for (const overrides of [
+      { EXPO_PUBLIC_SITE_URL: 'https://dwdug.vercel.app' },
+      { EXPO_PUBLIC_SITE_URL: 'http://localhost:3000' },
+      { EXPO_PUBLIC_SUPABASE_URL: 'https://127.0.0.1' },
+      { DWD_APPLE_TEAM_ID: '' },
+      { EXPO_PUBLIC_EAS_PROJECT_ID: '99887766-0000-4000-8000-000000000001' },
+    ]) {
+      expect(check(hosted, key, { ...production, ...overrides }).status).toBe(1);
     }
   });
   it('requires Firebase configuration for an Android build without exposing its contents', () => {

@@ -43,7 +43,6 @@ export function PermissionReminder() {
         containerStyle={{ flex: 1 }}
         onPress={() => void value.enable()}
         style={{
-          flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
@@ -67,7 +66,7 @@ export function PermissionReminder() {
       <Action
         label="Dismiss permission reminder"
         onPress={value.dismiss}
-        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
       >
         <Ionicons name="close" size={18} color={colors.muted} accessible={false} />
       </Action>

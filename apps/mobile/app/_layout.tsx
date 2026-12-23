@@ -96,10 +96,13 @@ function Navigation() {
             headerShadowVisible: false,
             headerBackButtonDisplayMode: 'minimal',
             contentStyle: { backgroundColor: colors.background },
-            ...(reduced ? { animation: 'fade' } : {}),
+            ...(reduced ? { animation: 'none' } : {}),
           }}
         >
-          <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen
+            name="welcome"
+            options={{ headerShown: false, animation: reduced ? 'none' : 'fade' }}
+          />
           <Stack.Screen name="quick-log" options={{ headerShown: false }} />
           <Stack.Screen name="quick-benefits" options={{ ...sheet, title: 'Save your nights' }} />
           <Stack.Screen name="quick-history" options={{ title: 'Quick Log history' }} />

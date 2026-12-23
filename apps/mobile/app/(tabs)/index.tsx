@@ -176,7 +176,6 @@ export default function TonightScreen() {
               <Ionicons name="arrow-forward" size={20} color={colors.primary} accessible={false} />
             </Action>
           </TourTarget>
-          {nights?.length === 0 ? <Text style={typography.body}>No active nights yet.</Text> : null}
         </View>
       ) : status === 'loading' ? (
         <LoadingPanel />

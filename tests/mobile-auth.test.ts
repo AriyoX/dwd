@@ -264,6 +264,12 @@ describe('native account flows', () => {
     expect(handoff.read().next).toBe(destination);
     expect(handoff.read().retryAt).toBeGreaterThan(Date.now());
   });
+  it('distinguishes an unavailable network from invalid sign-in credentials', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { name: 'AuthRetryableFetchError' } });
+    await expect(
+      emailSignIn(client, 'person@example.com', 'long-password', store()),
+    ).rejects.toThrow('Check your connection');
+  });
   it('sends an unconfirmed sign-in to confirmation without losing the invite', async () => {
     auth.signInWithPassword.mockResolvedValue({ error: { code: 'email_not_confirmed' } });
     const handoff = store();

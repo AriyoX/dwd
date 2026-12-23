@@ -170,7 +170,7 @@ Repeat this sweep on Tonight, setup, active night, chooser, custom drink, bottle
 - [ ] Keyboard, bottom home indicator and top safe area never cover essential controls.
 - [ ] Sheet dismissal, Back and interrupted navigation recover without accidental saves or stuck overlays.
 - [ ] Reduce Motion remains usable; no motion is necessary to understand a successful action.
-- [ ] Repeat on a smaller and larger iPhone when available. Tablet support is enabled: perform an iPad pass before public release, or mark it untested.
+- [ ] Repeat on a smaller and larger iPhone when available. Check iPad compatibility mode for the iPhone release or record it as untested.
 - [ ] If checking Android too, repeat keyboard resizing, hardware Back, sheet dismissal and notification-permission behavior; an iOS pass does not certify Android.
 
 ## 13. Account isolation and deletion — last

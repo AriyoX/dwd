@@ -5,6 +5,21 @@ import { resolve } from 'node:path';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 const errors = [];
+const release = process.env.EAS_BUILD_PROFILE === 'production';
+if (release) {
+  /** @type {unknown} */
+  const origins = JSON.parse(
+    readFileSync(new URL('../packages/core/src/config/site-origins.json', import.meta.url), 'utf8'),
+  );
+  const site = process.env.EXPO_PUBLIC_SITE_URL?.trim();
+  if (site && site !== object(origins).productionOrigin)
+    errors.push('EXPO_PUBLIC_SITE_URL must match the production DWD origin');
+  if (
+    process.env.EAS_BUILD_PLATFORM === 'ios' &&
+    !/^[A-Z0-9]{10}$/.test(process.env.DWD_APPLE_TEAM_ID ?? '')
+  )
+    errors.push('Set DWD_APPLE_TEAM_ID for production iOS signing and associated domains');
+}
 /** @param {unknown} value @returns {Record<string, unknown>} */
 function object(value) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -13,7 +28,18 @@ function object(value) {
 }
 try {
   const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' || parsed.hostname.includes('YOUR_'.toLowerCase()))
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.hostname.includes('your_') ||
+    (release &&
+      (!/^[a-z0-9]+\.supabase\.co$/.test(parsed.hostname) ||
+        parsed.port ||
+        parsed.pathname !== '/' ||
+        parsed.search ||
+        parsed.hash))
+  )
     throw new Error('Invalid backend');
 } catch {
   errors.push('EXPO_PUBLIC_SUPABASE_URL must be the HTTPS backend URL');
@@ -45,6 +71,8 @@ if (process.env.EAS_BUILD_PLATFORM === 'android' || process.env.EAS_BUILD_PLATFO
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)
   )
     errors.push('A valid EAS project ID is required for push notifications');
+  if (release && projectId !== object(object(expo.extra).eas).projectId)
+    errors.push('Production push must use the existing DWD EAS project');
   if (process.env.EAS_BUILD_PLATFORM === 'android') {
     const servicesPath = process.env.GOOGLE_SERVICES_JSON?.trim() || android.googleServicesFile;
     try {

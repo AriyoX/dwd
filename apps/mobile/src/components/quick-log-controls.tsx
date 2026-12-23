@@ -45,6 +45,8 @@ export function QuickLogControls({
 }) {
   const { colors, typography } = useTheme();
   const { width, fontScale } = useWindowDimensions();
+  // Let the label set the height at large text sizes and for long drink names.
+  const stacked = fontScale > 1.3 || label.length > 22;
   const size = Math.min(width - 48, Math.max(232, 168 * fontScale));
   const blocked = disabled || busy;
   return (
@@ -54,15 +56,15 @@ export function QuickLogControls({
         disabled={blocked}
         busy={busy}
         onPress={onLog}
-        containerStyle={{ width: size, maxWidth: '100%' }}
+        containerStyle={{ width: stacked ? '100%' : size, maxWidth: 416 }}
         style={{
           width: '100%',
-          aspectRatio: 1,
+          ...(stacked ? { minHeight: 144 } : { aspectRatio: 1 }),
           padding: 24,
           gap: 12,
           justifyContent: 'center',
           alignItems: 'center',
-          borderRadius: 999,
+          borderRadius: stacked ? 24 : 999,
           backgroundColor: colors.primaryFill,
           borderWidth: 6,
           borderColor: colors.primarySoft,
@@ -71,10 +73,14 @@ export function QuickLogControls({
         {busy ? (
           <ActivityIndicator color={colors.onPrimary} accessible={false} />
         ) : (
-          <Ionicons name="add" size={52} color={colors.onPrimary} accessible={false} />
+          <Ionicons
+            name="add"
+            size={stacked ? 34 : 52}
+            color={colors.onPrimary}
+            accessible={false}
+          />
         )}
         <Text
-          numberOfLines={3}
           style={{
             color: colors.onPrimary,
             fontSize: 22,
@@ -188,10 +194,16 @@ function LogAction({
       label={label}
       disabled={disabled}
       onPress={onPress}
-      containerStyle={{ flexGrow: 1, flexShrink: 1, flexBasis: 80 * fontScale }}
+      containerStyle={{
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: fontScale > 1.3 ? '100%' : 80 * fontScale,
+      }}
       style={{
         flexGrow: 1,
-        minHeight: 76,
+        minHeight: fontScale > 1.3 ? 56 : 76,
+        flexDirection: fontScale > 1.3 ? 'row' : 'column',
+        justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: colors.surfaceSoft,
         borderRadius: 16,
@@ -201,7 +213,15 @@ function LogAction({
       }}
     >
       <Ionicons name={icon} size={22} color={colors.primary} accessible={false} />
-      <Text style={{ color: colors.text, textAlign: 'center', fontWeight: '600', fontSize: 15 }}>
+      <Text
+        style={{
+          color: colors.text,
+          textAlign: 'center',
+          fontWeight: '600',
+          fontSize: 15,
+          flexShrink: 1,
+        }}
+      >
         {text}
       </Text>
     </Action>

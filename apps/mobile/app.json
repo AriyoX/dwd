@@ -2,7 +2,7 @@
   "expo": {
     "name": "dwd",
     "slug": "drink-with-desire",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "dwd",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
@@ -32,7 +32,7 @@
           "locationWhenInUsePermission": "Use your location for local emergency numbers and country-specific reminders.",
           "locationAlwaysPermission": false,
           "locationAlwaysAndWhenInUsePermission": false,
-          "motionUsagePermission": false,
+          "motionUsagePermission": "The DWD location library supports motion detection. DWD does not read your motion activity. You can decline access and still use local help and reminders.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
@@ -53,8 +53,9 @@
     ],
     "ios": {
       "bundleIdentifier": "com.dwd.app",
+      "version": "1.0",
       "usesAppleSignIn": true,
-      "supportsTablet": true,
+      "supportsTablet": false,
       "infoPlist": {
         "CADisableMinimumFrameDurationOnPhone": true,
         "ITSAppUsesNonExemptEncryption": false
@@ -119,6 +120,14 @@
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCustomerSupport",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [

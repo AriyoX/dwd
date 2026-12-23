@@ -98,6 +98,8 @@ export function BottlePicker({
         <View style={{ gap: 6, paddingBottom: 10 }}>
           <TextField
             label="Search by name or type"
+            returnKeyType="search"
+            autoCapitalize="none"
             value={query}
             editable={!disabled}
             autoCorrect={false}
@@ -107,7 +109,9 @@ export function BottlePicker({
             }}
           />
           {!results.length && (
-            <Text style={typography.body}>No match. Enter the bottle name below.</Text>
+            <Text accessibilityLiveRegion="polite" style={typography.body}>
+              No match. Enter the bottle name below.
+            </Text>
           )}
           {results.slice(0, limit).map((item) => (
             <Action

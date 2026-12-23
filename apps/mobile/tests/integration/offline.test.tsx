@@ -24,6 +24,7 @@ vi.mock('@/providers/connectivity-provider', () => ({
 }));
 vi.mock('@/components/dismissible-notice', () => ({ DismissibleNotice: 'Text' }));
 vi.mock('react-native', () => ({
+  useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 3 }),
   Text: 'Text',
   View: 'View',
   Pressable: 'Pressable',

@@ -167,14 +167,14 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   return (
     <PermissionContext.Provider
       value={{
-        ready,
+        ready: access === 'ready' && (ready || quickPath),
         notificationsOff:
           notificationsOff ||
           (access === 'ready' && (push.state === 'off' || push.state === 'denied')),
         locationOff:
           !location.enabled || location.permission !== 'granted' || !location.servicesEnabled,
         busy: busy || push.busy || location.busy,
-        dismissed,
+        dismissed: dismissed || quickPath,
         issue,
         enable: () => check(false, true),
         dismiss: () => setDismissed(true),

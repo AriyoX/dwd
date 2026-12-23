@@ -196,11 +196,12 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
           label="Back"
           onPress={() => {
             if (!account) completeIntroduction();
-            router.replace(account ? '/' : '/welcome');
+            if (router.canGoBack()) router.back();
+            else router.replace(account ? '/' : '/welcome');
           }}
           style={{ alignItems: 'center', justifyContent: 'center' }}
         >
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
+          <Ionicons name="arrow-back" size={22} color={colors.primary} />
         </Action>
         <Text accessibilityRole="header" style={{ ...typography.sectionTitle, flex: 1 }}>
           Quick Log
@@ -274,7 +275,11 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
             <PrimaryButton
               label="Copy saved data for recovery"
               variant="secondary"
-              onPress={() => void Clipboard.setStringAsync(state.recoveryRaw ?? '')}
+              onPress={() => {
+                void Clipboard.setStringAsync(state.recoveryRaw ?? '')
+                  .then(() => announce('Recovery data copied'))
+                  .catch(() => setIssue('Could not copy recovery data. Try again.'));
+              }}
             />
           ) : null}
         </Panel>

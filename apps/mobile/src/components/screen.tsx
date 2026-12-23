@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  useWindowDimensions,
   Text,
   View,
   type ScrollViewProps,
@@ -41,6 +42,9 @@ export function Screen({
   hidePermissionReminder?: boolean;
 }) {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 370 || fontScale > 1.3;
+  const gutter = compact ? 16 : 22;
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
   const show = useCallback((message: FloatingMessage) => {
     setMessages((current) =>
@@ -82,19 +86,19 @@ export function Screen({
                 alignSelf: 'center',
                 width: '100%',
                 maxWidth: 600,
-                paddingHorizontal: 22,
+                paddingHorizontal: gutter,
                 paddingTop: 16,
                 paddingBottom: 40,
-                gap: 24,
+                gap: compact ? 18 : 24,
               },
               contentStyle,
             ]}
             refreshControl={refreshControl}
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
           >
-            {children}
+            {hidePermissionReminder ? null : <PermissionReminder />}
+            <>{children}</>
           </ScrollView>
           {footer ? (
             <View
@@ -103,7 +107,7 @@ export function Screen({
                 alignSelf: 'center',
                 width: '100%',
                 maxWidth: 600,
-                paddingHorizontal: 22,
+                paddingHorizontal: gutter,
                 paddingTop: 12,
                 paddingBottom: 8,
               }}
@@ -116,15 +120,14 @@ export function Screen({
             style={{
               position: 'absolute',
               top: 8,
-              left: 16,
-              right: 16,
+              width: '100%',
+              paddingHorizontal: gutter,
               gap: 8,
               zIndex: 100,
               maxWidth: 568,
               alignSelf: 'center',
             }}
           >
-            {hidePermissionReminder ? null : <PermissionReminder />}
             {messages.map((message) => (
               <DismissibleNotice
                 key={`${message.id}:${message.message}`}
@@ -144,11 +147,12 @@ export function Screen({
 }
 export function Panel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   return (
     <View
       style={[
         {
-          padding: 20,
+          padding: width < 370 || fontScale > 1.3 ? 14 : 20,
           borderRadius: radii.card,
           borderWidth: 0.5,
           borderColor: colors.border,
