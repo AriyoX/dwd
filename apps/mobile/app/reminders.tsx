@@ -1,1 +1,1 @@
-export { default } from './night/[nightId]/reminders';
+export { default } from './notifications';

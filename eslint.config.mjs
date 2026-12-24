@@ -43,7 +43,11 @@ export default defineConfig(
     rules: { 'jsx-a11y/alt-text': 'off' },
   },
   {
-    files: ['apps/mobile/plugins/*.cjs', 'apps/mobile/metro.config.js'],
+    files: [
+      'apps/mobile/plugins/*.cjs',
+      'apps/mobile/metro.config.js',
+      'apps/mobile/targets/*/expo-target.config.js',
+    ],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       parserOptions: { project: null },

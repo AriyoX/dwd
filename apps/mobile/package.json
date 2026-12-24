@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@dwd/contracts": "0.1.0",
     "@dwd/core": "0.1.0",
     "@dwd/data": "0.1.0",

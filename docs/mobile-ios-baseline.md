@@ -3,7 +3,7 @@
 The implementation notes below record the original native baseline. For current shipped
 features and remaining device checks, use [Mobile release readiness](mobile-release-readiness.md);
 for the signed iPhone build, use [Build and test dwd on iPhone](ios-testflight.md).
-The Live Activities/widgets and ads sections below are the future roadmap.
+For the 1.1 TestFlight update, see [Direct logging and Settings](mobile-direct-logging.md).
 
 The native client lives in `apps/mobile`, using Expo SDK 57, React Native, Expo Router, and the existing `@dwd/core`, `@dwd/contracts`, and `@dwd/data` packages. The web app remains the reference for product behavior. This mobile update does not change its UI or database.
 
@@ -44,25 +44,15 @@ npm run mobile
 
 The iOS Simulator requires macOS and Xcode. Windows can run Metro and export the native JS bundle; EAS can build signed iOS binaries. Expo Go is useful for basic development; custom extensions require a development build. See [Expo development builds](https://docs.expo.dev/develop/development-builds/use-development-builds/).
 
-## Planned: Live Activities and Home Screen quick logging
+## Live Activities and Home Screen quick logging
 
-We shall add an opt-in Live Activity for an active night, including quick actions to log the selected drink, log water, and open the night. Add a companion Home Screen widget for the same everyday logging actions. Live Activities primarily live on the Lock Screen and Dynamic Island; a Home Screen widget is the persistent Home Screen entry point. Both should reuse the app's canonical night and personal plan, rather than create a separate tracking flow. See [Apple's Live Activities guidance](https://developer.apple.com/design/human-interface-guidelines/live-activities) and [interactive widgets and Live Activities](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities).
+The iPhone 1.1 internal build includes a medium WidgetKit widget and an opt-in Live Activity. Interactive controls require iOS 17. On iOS 16.4 the widget opens the app. The implementation uses a host-side native App Intent to persist taps when React Native is unavailable. A dedicated Keychain access group shares display data. The host keeps the journal and authentication private.
 
-Implementation sequence:
-
-1. Add `expo-widgets` and its WidgetKit target in a development build. Use `createLiveActivity` to start/update/end the activity, with pure synchronous layouts and display props. Build the Home Screen widget alongside it. See [Expo Widgets](https://docs.expo.dev/versions/latest/sdk/widgets/).
-2. Start only after the person explicitly chooses to track a night. Show the selected quick-log drink, planned end time, and last successful action; let people choose whether the night title and counts appear on locked surfaces. Adapt layouts to light/dark, large text, and accessibility settings. Never imply sobriety or driving safety.
-3. Begin with deep links into the existing logging/confirmation flow. For logging without opening the app, validate the Expo interaction runtime and native App Intent requirements on a real device, including background/cold-start execution. Interactive buttons need the supported OS version (Apple introduced them in iOS 17); gate against both API availability and this app's deployment target.
-4. Route every action through the same constrained `log_drink`/`log_water` RPC and actor-scoped idempotency UUID. Repeated taps, uncertain network responses, foreground/background handoff, and app restarts must not create duplicates. Persist pending operations in an app/extension-safe store before offering background actions. A warning requiring acknowledgment must open the app; never pre-acknowledge it on a locked surface. Show pending, success, and failure distinctly, and offer Undo only within the server's correction window.
-5. Keep credentials in the authenticated app's native security boundary; define the extension/app-group handoff before implementing background logging. Handle expired sessions and ended nights by opening the app or marking the action unavailable. Never put access tokens in URLs, activity props, or widget timelines.
-6. Reconcile display state with canonical snapshots after commits, plan edits, extensions, sign-out, and membership changes. End the Live Activity when the night ends or the person leaves. Clear sensitive widget state on sign-out. Opening from a stale widget must still recheck membership and night status.
-7. For remote background updates, add APNs ActivityKit token registration/cleanup and a server-side sender. Remote push-to-start requires the appropriate OS support. This is separate from local updates; delivery is not guaranteed and the user may disable Live Activities.
-
-The activity/widget extension is planned, not installed or shipped in this update.
+The [implementation and device checklist](mobile-direct-logging.md) cover signing, offline replay, warning handling, privacy and remaining iPhone checks. See [Apple interactivity guidance](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities), [ActivityKit](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities), [Expo Widgets](https://docs.expo.dev/versions/v57.0.0/sdk/widgets/) and [EAS app extensions](https://docs.expo.dev/build-reference/app-extensions/). Push-to-start and remote ActivityKit updates remain outside this release.
 
 ## Planned: Ads
 
-Add advertising as a future monetization option alongside the Live Activities/widget roadmap. Start by evaluating clearly labeled placements on recaps or history, away from active-night logging. Ads must not block logging, help, invitations or offline recovery, and should reserve stable space so content does not jump as an ad loads.
+Add advertising as a future monetization option. Start by evaluating clearly labeled placements on recaps or history, away from active-night logging. Ads must not block logging, help, invitations or offline recovery, and should reserve stable space so content does not jump as an ad loads.
 
 Before implementation, choose the provider and formats, review age/region eligibility and consent requirements, and update store privacy disclosures and the privacy policy for the actual data collected. Request tracking permission only if the chosen implementation requires it. Keep ad loading independent from the night and avoid targeting based on personal drink logs. No ad SDK, tracking permission or advertising UI is included in the current build.
 

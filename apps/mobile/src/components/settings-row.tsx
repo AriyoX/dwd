@@ -1,13 +1,16 @@
 import { Pressable, Switch, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/providers/theme-provider';
 
 export function SettingsRow({
   label,
+  icon,
   value,
   onChange,
   disabled = false,
 }: {
   label: string;
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
@@ -25,11 +28,32 @@ export function SettingsRow({
         minHeight: 48,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 16,
+        gap: 12,
         opacity: disabled ? 0.6 : pressed ? 0.8 : 1,
       })}
     >
-      <Text style={[typography.body, { flex: 1, color: colors.text }]}>{label}</Text>
+      {icon ? (
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 9,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.primarySoft,
+          }}
+        >
+          <Ionicons name={icon} size={20} color={colors.primary} accessible={false} />
+        </View>
+      ) : null}
+      <Text
+        style={[
+          typography.body,
+          { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 10 },
+        ]}
+      >
+        {label}
+      </Text>
       <View
         pointerEvents="none"
         accessibilityElementsHidden

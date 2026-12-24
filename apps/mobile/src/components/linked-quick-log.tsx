@@ -14,6 +14,7 @@ import { endNight, softDeleteActivity } from '@dwd/data';
 import { useNight } from '@/hooks/use-night';
 import { useLogging } from '@/hooks/use-logging';
 import { useNightAction } from '@/hooks/use-night-action';
+import { retireDestination } from '@/hooks/use-direct-logging';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { useOffline } from '@/providers/offline-provider';
@@ -89,7 +90,10 @@ export function LinkedQuickLog({
                 onPress: () => {
                   if (client && session)
                     void action.run(
-                      () => endNight(actorClient(client, session.access_token), link.nightId),
+                      async () => {
+                        await endNight(actorClient(client, session.access_token), link.nightId);
+                        retireDestination(link.nightId);
+                      },
                       undefined,
                       onFinish,
                     );

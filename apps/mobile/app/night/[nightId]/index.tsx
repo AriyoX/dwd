@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { invalidateAccountQuery } from '@/lib/account-query-state';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -28,6 +28,7 @@ import { MemoryPrompt } from '@/components/memory-prompt';
 import { QuickLogReturn } from '@/components/quick-log-return';
 import { LoadingPanel, Notice, Panel, RetryPanel, Screen } from '@/components/screen';
 import { useNight } from '@/hooks/use-night';
+import { useNightDestination, retireDestination } from '@/hooks/use-direct-logging';
 import { useLogging } from '@/hooks/use-logging';
 import { confirmAction } from '@/lib/confirm';
 import { plannedEndKey } from '@/lib/catch-up';
@@ -42,13 +43,18 @@ import { actorClient } from '@/lib/actor-client';
 import { QuickNightActivity } from '@/components/quick-night-activity';
 
 export default function NightScreen() {
-  const { nightId, memberId } = useLocalSearchParams<{ nightId: string; memberId?: string }>();
+  const { nightId, memberId, activityAction } = useLocalSearchParams<{
+    nightId: string;
+    memberId?: string;
+    activityAction?: string;
+  }>();
   const router = useRouter();
   const { client, session, status } = useSupabase();
   const { colors, typography } = useTheme();
   const { records, outbox } = useOffline();
   const { online } = useConnectivity();
-  const { snapshot, issue, refresh, now, refreshing, cached } = useNight(nightId);
+  const { snapshot, issue, refresh, now, refreshing, cached, readAt } = useNight(nightId);
+  useNightDestination({ snapshot, records, now, nightId, readAt });
   const logging = useLogging((remote) => {
     if (remote) void refresh();
   }, snapshot);
@@ -56,7 +62,9 @@ export default function NightScreen() {
     destination: string | undefined;
     memberId: string;
   } | null>(null);
-  const [section, setSection] = useState<'Tonight' | 'Group' | 'Manage'>('Tonight');
+  const [section, setSection] = useState<'Tonight' | 'Group' | 'Manage'>(
+    activityAction ? 'Manage' : 'Tonight',
+  );
   const scroll = useRef<ScrollView>(null);
   function showSection(next: typeof section) {
     setSection(next);
@@ -170,6 +178,9 @@ export default function NightScreen() {
     }
   }
   const host = snapshot && canUserEndOrExtendNight(snapshot.currentUserId, snapshot.night);
+  const canLeave = Boolean(
+    snapshot && actor && canUserLeaveNight(snapshot.currentUserId, snapshot.night, actor),
+  );
   useEffect(() => {
     // Resume an unfinished invitation after a restart or reconnection. An
     // explicit revocation remains off, and an existing token is reused.
@@ -209,6 +220,9 @@ export default function NightScreen() {
     if (
       !client ||
       !snapshot ||
+      !session ||
+      session.user.id !== snapshot.currentUserId ||
+      !host ||
       !(await confirmAction(
         'End this night?',
         'This ends the night for everyone and saves the recap.' +
@@ -218,12 +232,95 @@ export default function NightScreen() {
       ))
     )
       return;
+    const current = activityHandlers.current;
+    if (current?.owner !== session.user.id || current.nightId !== nightId || !current.host) return;
     await mutate(async () => {
-      await endNight(client, nightId);
+      await endNight(actorClient(client, session.access_token), nightId);
+      retireDestination(nightId);
       invalidateAccountQuery(snapshot.currentUserId, 'finished-nights');
       router.replace(`/night/${nightId}/summary`);
     }, 'Night ended.');
   }
+  async function leave() {
+    if (
+      !client ||
+      !snapshot ||
+      !session ||
+      session.user.id !== snapshot.currentUserId ||
+      !canLeave ||
+      !(await confirmAction(
+        'Leave this night?',
+        'Your saved entries stay in the group and your logging access ends. Everyone else can keep logging. Rejoin with an active invite.' +
+          (waiting ? ' Unsaved entries may be lost if you leave.' : ''),
+        'Leave night',
+      ))
+    )
+      return;
+    const current = activityHandlers.current;
+    if (current?.owner !== session.user.id || current.nightId !== nightId || !current.canLeave)
+      return;
+    await mutate(async () => {
+      await leaveNight(actorClient(client, session.access_token), nightId);
+      retireDestination(nightId);
+      router.replace('/');
+    }, '');
+  }
+  const activityHandlers = useRef<{
+    finish: () => Promise<void>;
+    leave: () => Promise<void>;
+    owner: string | undefined;
+    nightId: string;
+    host: boolean;
+    canLeave: boolean;
+  } | null>(null);
+  useLayoutEffect(() => {
+    activityHandlers.current = {
+      finish,
+      leave,
+      owner: session?.user.id,
+      nightId,
+      host: Boolean(host),
+      canLeave,
+    };
+    return () => {
+      activityHandlers.current = null;
+    };
+  });
+  const handledActivity = useRef<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!activityAction) {
+        handledActivity.current = null;
+        return;
+      }
+      if (
+        !snapshot ||
+        cached ||
+        busy ||
+        logging.busy ||
+        !client ||
+        !session ||
+        handledActivity.current === activityAction
+      )
+        return;
+      handledActivity.current = activityAction;
+      router.setParams({ activityAction: undefined });
+      setSection('Manage');
+      if (activityAction === 'endNight' && host) void activityHandlers.current?.finish();
+      if (activityAction === 'leaveNight' && canLeave) void activityHandlers.current?.leave();
+    }, [
+      activityAction,
+      snapshot,
+      cached,
+      busy,
+      logging.busy,
+      client,
+      session,
+      router,
+      host,
+      canLeave,
+    ]),
+  );
   const activity =
     snapshot && member ? (
       <NightActivity
@@ -712,29 +809,12 @@ export default function NightScreen() {
                     onPress={() => void finish()}
                   />
                 </Panel>
-              ) : actor && canUserLeaveNight(snapshot.currentUserId, snapshot.night, actor) ? (
+              ) : canLeave ? (
                 <PrimaryButton
                   label="Leave night"
                   variant="secondary"
                   disabled={busy || logging.busy}
-                  onPress={() =>
-                    void (async () => {
-                      if (
-                        client &&
-                        (await confirmAction(
-                          'Leave this night?',
-                          'Saved entries stay in the group and logging permissions expire. Rejoin with an active invite.' +
-                            (waiting ? ' Unsaved entries may be lost if you leave.' : ''),
-                          'Leave night',
-                        ))
-                      ) {
-                        await mutate(async () => {
-                          await leaveNight(client, nightId);
-                          router.replace('/');
-                        }, '');
-                      }
-                    })()
-                  }
+                  onPress={() => void leave()}
                 />
               ) : null}
               <PrimaryButton

@@ -35,6 +35,8 @@ vi.mock('@/components/quick-log-suggestion', () => ({ QuickLogSuggestion: 'Quick
 vi.mock('@/components/appearance-picker', () => ({ AppearancePicker: 'AppearancePicker' }));
 vi.mock('@/components/disclosure', () => ({ Disclosure: 'Disclosure' }));
 vi.mock('@/components/settings-section', () => ({ SettingsSection: 'SettingsSection' }));
+vi.mock('@/components/settings-row', () => ({ SettingsRow: 'SettingsRow' }));
+vi.mock('@/components/reminder-settings', () => ({ ReminderSettings: 'ReminderSettings' }));
 vi.mock('@/components/blocked-users', () => ({ BlockedUsers: 'BlockedUsers' }));
 vi.mock('@/components/campaign-country-settings', () => ({ CampaignCountrySettings: 'Country' }));
 vi.mock('@/providers/supabase-provider', () => ({
@@ -139,14 +141,16 @@ describe('tour targets on real screens', () => {
   it('targets the reminder row and appearance controls in Settings', async () => {
     await mount(AccountScreen, 'Alex');
     expect(root?.root.findByProps({ route: '/account' })).toBeDefined();
-    expect(targetIds()).toEqual(['reminders', 'settings']);
+    expect(targetIds()).toEqual(['settings', 'reminders']);
     expect(
-      root?.root.findByProps({ id: 'reminders' }).findAllByProps({ label: 'Reminder settings' }),
+      root?.root
+        .findByProps({ id: 'reminders' })
+        .findAllByProps({ label: 'Notifications & reminders' }),
     ).toHaveLength(1);
     expect(
       root?.root
         .findByProps({ id: 'settings' })
-        .findAll((node) => String(node.type) === 'AppearancePicker'),
+        .findAllByProps({ label: 'Appearance', detail: 'System' }),
     ).toHaveLength(1);
   });
   it('keeps the account name visible during a background refresh', async () => {

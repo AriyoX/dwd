@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-deprecated -- Verify actual screen composition and control handlers without a device. */
-import { createElement, type ReactNode } from 'react';
+import { createElement, useEffect, type EffectCallback, type ReactNode } from 'react';
 import { act, create, type ReactTestRenderer, type ReactTestInstance } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NightSnapshot } from '@dwd/core';
@@ -16,6 +16,15 @@ const runtime = vi.hoisted(() => ({
   removePending: vi.fn(),
   removeSaved: vi.fn(),
   client: null as unknown,
+  session: null as { user: { id: string }; access_token: string } | null,
+  activityAction: undefined as string | undefined,
+  setParams: vi.fn(),
+  confirm: vi
+    .fn<(title: string, message: string, label: string) => Promise<boolean>>()
+    .mockResolvedValue(true),
+  endNight: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  leaveNight: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  retire: vi.fn(),
 }));
 vi.mock('@/hooks/use-account-query', () => ({
   useAccountQuery: () => ({ data: runtime.memory, refresh: vi.fn() }),
@@ -23,12 +32,14 @@ vi.mock('@/hooks/use-account-query', () => ({
 vi.mock('@dwd/data', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   softDeleteActivity: runtime.removeSaved,
+  endNight: runtime.endNight,
+  leaveNight: runtime.leaveNight,
 }));
 vi.mock('expo-router', () => ({
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ nightId: 'night' }),
-  useFocusEffect: vi.fn(),
-  useRouter: () => ({ push: runtime.push, replace: runtime.push }),
+  useLocalSearchParams: () => ({ nightId: 'night', activityAction: runtime.activityAction }),
+  useFocusEffect: (callback: EffectCallback) => useEffect(callback, [callback]),
+  useRouter: () => ({ push: runtime.push, replace: runtime.push, setParams: runtime.setParams }),
 }));
 vi.mock('react-native', () => ({
   Text: 'Text',
@@ -63,7 +74,7 @@ vi.mock('@/hooks/use-night', () => ({
 }));
 vi.mock('@/hooks/use-logging', () => ({ useLogging: () => ({ busy: false, log: runtime.log }) }));
 vi.mock('@/providers/supabase-provider', () => ({
-  useSupabase: () => ({ client: runtime.client, session: null, status: 'signed-in' }),
+  useSupabase: () => ({ client: runtime.client, session: runtime.session, status: 'signed-in' }),
 }));
 vi.mock('@/providers/connectivity-provider', () => ({ useConnectivity: () => ({ online: true }) }));
 vi.mock('@/providers/offline-provider', () => ({
@@ -73,7 +84,14 @@ vi.mock('@/providers/theme-provider', async () => {
   const { lightColors, makeTypography } = await import('@/theme/tokens');
   return { useTheme: () => ({ colors: lightColors, typography: makeTypography(lightColors) }) };
 });
-vi.mock('@/lib/automatic-invite', () => ({ ensureNightInvite: vi.fn() }));
+vi.mock('@/lib/automatic-invite', () => ({
+  ensureNightInvite: vi.fn(() => Promise.resolve(undefined)),
+}));
+vi.mock('@/lib/confirm', () => ({ confirmAction: runtime.confirm }));
+vi.mock('@/hooks/use-direct-logging', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  retireDestination: runtime.retire,
+}));
 
 function fixture(): NightSnapshot {
   const member = {
@@ -167,6 +185,9 @@ beforeEach(() => {
   runtime.memory = { active: true, uploaded: 0, promptAt: null };
   runtime.records = [];
   runtime.client = null;
+  runtime.session = null;
+  runtime.activityAction = undefined;
+  runtime.confirm.mockResolvedValue(true);
 });
 afterEach(async () => {
   await act(() => root.unmount());
@@ -179,6 +200,38 @@ async function mount() {
 }
 
 describe('active night controls', () => {
+  it.each([
+    { role: 'host', action: 'endNight', title: 'End this night?' },
+    { role: 'member', action: 'leaveNight', title: 'Leave this night?' },
+  ] as const)('confirms the Live Activity $action for a $role', async ({ role, action, title }) => {
+    const state = runtime.snapshot;
+    const member = state?.members[0];
+    if (!state || !member) throw Error('Missing fixture');
+    member.role = role;
+    state.night.hostUserId = role === 'host' ? 'user' : 'host';
+    runtime.client = {};
+    runtime.session = { user: { id: 'user' }, access_token: 'token' };
+    runtime.activityAction = action;
+    await mount();
+    expect(runtime.confirm.mock.calls[0]?.[0]).toBe(title);
+    expect(runtime[action]).toHaveBeenCalledOnce();
+    expect(runtime[action === 'endNight' ? 'leaveNight' : 'endNight']).not.toHaveBeenCalled();
+    expect(runtime.retire).toHaveBeenCalledExactlyOnceWith('night');
+  });
+  it('ignores a stale Live Activity end action for a member', async () => {
+    const state = runtime.snapshot;
+    const member = state?.members[0];
+    if (!state || !member) throw Error('Missing fixture');
+    member.role = 'member';
+    state.night.hostUserId = 'host';
+    runtime.client = {};
+    runtime.session = { user: { id: 'user' }, access_token: 'token' };
+    runtime.activityAction = 'endNight';
+    await mount();
+    expect(runtime.confirm).not.toHaveBeenCalled();
+    expect(runtime.endNight).not.toHaveBeenCalled();
+    expect(button('Leave night')).toBeDefined();
+  });
   it('offers the current interval once, then stops at five while the album stays available', async () => {
     runtime.memory.promptAt = '2026-10-07T18:00:00Z';
     await mount();

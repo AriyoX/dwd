@@ -22,6 +22,7 @@ import { TourNavigation } from '@/components/tour-navigation';
 import { PermissionsProvider } from '@/providers/permissions-provider';
 import { FeatureTourProvider } from '@/providers/feature-tour-provider';
 import { QuickSyncProvider } from '@/providers/quick-sync-provider';
+import { useDirectLogging } from '@/hooks/use-direct-logging';
 
 export default function RootLayout() {
   return (
@@ -50,6 +51,7 @@ export default function RootLayout() {
 }
 
 function Navigation() {
+  useDirectLogging();
   const router = useRouter();
   const { access, session } = useSupabase();
   const { colors, scheme } = useTheme();
@@ -104,6 +106,9 @@ function Navigation() {
             options={{ headerShown: false, animation: reduced ? 'none' : 'fade' }}
           />
           <Stack.Screen name="quick-log" options={{ headerShown: false }} />
+          <Stack.Screen name="widget" options={{ headerShown: false }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
           <Stack.Screen name="quick-benefits" options={{ ...sheet, title: 'Save your nights' }} />
           <Stack.Screen name="quick-history" options={{ title: 'Quick Log history' }} />
           <Stack.Screen name="quick-transfer" options={{ title: 'Add to a night' }} />
@@ -127,11 +132,11 @@ function Navigation() {
           <Stack.Protected guard={access === 'ready'}>
             <Stack.Screen name="start-tonight" options={{ ...sheet, title: 'Start Tonight' }} />
             <Stack.Screen name="tour" options={{ title: 'Explore DWD' }} />
-            <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Notifications & reminders' }} />
             <Stack.Screen name="profile" options={{ ...sheet, title: 'Edit profile' }} />
             <Stack.Screen name="support" options={{ title: 'Support & feedback' }} />
             <Stack.Screen name="blocked-people" options={{ title: 'Blocked people' }} />
-            <Stack.Screen name="reminders" options={{ ...sheet, title: 'Reminders' }} />
+            <Stack.Screen name="reminders" options={{ title: 'Notifications & reminders' }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="night/new" options={{ title: 'Start a night' }} />
             <Stack.Screen name="night/[nightId]/index" options={{ title: 'Tonight' }} />
@@ -160,7 +165,7 @@ function Navigation() {
             />
             <Stack.Screen
               name="night/[nightId]/reminders"
-              options={{ ...sheet, title: 'Reminders' }}
+              options={{ title: 'Notifications & reminders' }}
             />
             <Stack.Screen
               name="night/[nightId]/help"

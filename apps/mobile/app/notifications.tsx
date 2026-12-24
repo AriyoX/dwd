@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Linking, RefreshControl, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { SettingsRow } from '@/components/settings-row';
 import { Ionicons } from '@expo/vector-icons';
+import { ReminderSettings } from '@/components/reminder-settings';
 import { notificationCopy } from '@dwd/core';
 import { acknowledgeNotification, getMyNotificationEvents } from '@dwd/data';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import { LoadingPanel, Notice, Panel, RetryPanel } from '@/components/screen';
 import { TourScreen, TourTarget } from '@/components/tour-screen';
-import { NavigationRow } from '@/components/navigation-row';
+
 import { useAccountQuery } from '@/hooks/use-account-query';
 import { useNightAction } from '@/hooks/use-night-action';
 import { useSupabase } from '@/providers/supabase-provider';
@@ -33,6 +35,7 @@ export default function NotificationsScreen() {
   return (
     <TourScreen
       route="/notifications"
+      hidePermissionReminder
       insetTop={false}
       refreshControl={
         <RefreshControl
@@ -42,92 +45,56 @@ export default function NotificationsScreen() {
         />
       }
     >
-      <Panel>
-        <TourTarget
-          id="notifications"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}
-        >
-          <View style={{ padding: 14, borderRadius: 20, backgroundColor: colors.primarySoft }}>
-            <Ionicons
-              name="notifications-outline"
-              size={28}
-              color={colors.primary}
-              accessible={false}
-            />
-          </View>
-          <View style={{ flex: 1, gap: 5 }}>
-            <Text style={typography.sectionTitle}>Notifications</Text>
-            <Text style={typography.body}>{deviceNotificationStatus(push)}</Text>
-          </View>
-        </TourTarget>
-        {push.state === 'ready' ? (
-          <PrimaryButton
-            label="Turn off notifications"
-            variant="quiet"
-            busy={push.busy}
-            busyLabel="Turning off"
-            onPress={() => void push.disable()}
-          />
-        ) : push.state === 'denied' ? (
-          <>
-            <Notice message="In your phone settings, select dwd → Notifications → Allow notifications." />
-            {push.canAskAgain ? (
-              <PrimaryButton
-                label="Try again"
-                busy={push.busy}
-                onPress={() => void push.enable()}
+      <TourTarget id="notifications">
+        <Panel style={{ paddingHorizontal: 16, paddingVertical: 4, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <SettingsRow
+                label="This phone"
+                icon="notifications-outline"
+                value={push.enabled && push.state !== 'denied'}
+                disabled={push.busy || (push.state === 'denied' && !push.canAskAgain)}
+                onChange={(value) => void (value ? push.enable() : push.disable())}
               />
-            ) : null}
-            <PrimaryButton
-              label="Open phone settings"
-              variant="secondary"
-              onPress={() => {
-                setSettingsIssue(null);
-                void Linking.openSettings().catch(() =>
-                  setSettingsIssue('Open your phone settings and choose DWD > Notifications.'),
-                );
-              }}
-            />
-            <PrimaryButton
-              label="Turn off notifications"
-              variant="quiet"
-              busy={push.busy}
-              busyLabel="Turning off"
-              onPress={() => void push.disable()}
-            />
-          </>
-        ) : (
-          <>
-            <Notice message="Choose Allow to get reminders and check-ins when dwd is closed." />
-            <PrimaryButton
-              label={
-                push.state === 'unavailable' || push.state === 'pending'
-                  ? 'Try again'
-                  : 'Turn on notifications'
-              }
-              icon="notifications-outline"
-              busy={push.busy}
-              busyLabel={push.state === 'pending' && !push.enabled ? 'Turning off' : 'Turning on'}
-              onPress={() => void (push.state === 'pending' ? push.retry() : push.enable())}
-            />
-            {push.state === 'unavailable' || push.state === 'pending' ? (
+            </View>
+            <Text style={{ color: colors.muted }}>{deviceNotificationStatus(push)}</Text>
+          </View>
+          {push.state === 'denied' ? (
+            <>
+              <Notice message="Allow notifications for DWD in your phone settings." />
               <PrimaryButton
-                label="Turn off notifications"
+                label="Open phone settings"
                 variant="quiet"
-                disabled={push.busy}
-                onPress={() => void push.disable()}
+                onPress={() => {
+                  setSettingsIssue(null);
+                  void Linking.openSettings().catch(() =>
+                    setSettingsIssue('Open phone settings and choose DWD > Notifications.'),
+                  );
+                }}
               />
-            ) : null}
-          </>
-        )}
-        {push.issue ? <Notice error message={push.issue} /> : null}
-        {settingsIssue ? <Notice error message={settingsIssue} /> : null}
-        <NavigationRow
-          label="Reminder settings"
-          icon="options-outline"
-          onPress={() => router.push('/reminders')}
-        />
-      </Panel>
+              {push.enabled ? (
+                <PrimaryButton
+                  label="Turn off notifications"
+                  busy={push.busy}
+                  variant="quiet"
+                  onPress={() => void push.disable()}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {push.state === 'unavailable' || push.state === 'pending' ? (
+            <PrimaryButton
+              label="Try again"
+              busy={push.busy}
+              variant="quiet"
+              onPress={() => void push.retry()}
+            />
+          ) : null}
+          {push.issue ? <Notice error message={push.issue} /> : null}
+          {settingsIssue ? <Notice error message={settingsIssue} /> : null}
+        </Panel>
+      </TourTarget>
+      <ReminderSettings key={session?.user.id} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
         <Text accessibilityRole="header" style={typography.sectionTitle}>
           Inbox

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated, @typescript-eslint/no-non-null-assertion -- The mounted fixture creates every asserted screen and button. */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme, quickScope } from '@dwd/core';
 import QuickLogScreen from '../../app/quick-log';
@@ -14,7 +15,7 @@ import { nativeQuickOffer, nativeQuickStore } from '@/lib/quick-log';
 
 const runtime = vi.hoisted(() => ({
   values: new Map<string, string>(),
-  params: {} as { scope?: string; sessionId?: string; next?: string },
+  params: {} as { scope?: string; sessionId?: string; next?: string; activityFinish?: string },
   account: null as null | { user: { id: string } },
   router: {
     push: vi.fn(),
@@ -27,6 +28,10 @@ const runtime = vi.hoisted(() => ({
   },
   haptic: vi.fn(),
   announce: vi.fn(),
+  alert:
+    vi.fn<
+      (title: string, message: string, buttons: { text: string; onPress?: () => void }[]) => void
+    >(),
   completeIntroduction: vi.fn(),
   uuid: 0,
   failWrites: false,
@@ -54,6 +59,7 @@ vi.mock('react-native', () => ({
     isScreenReaderEnabled: () => Promise.resolve(false),
   },
   AppState: { addEventListener: () => ({ remove: vi.fn() }) },
+  Alert: { alert: runtime.alert },
 }));
 vi.mock('react-native-reanimated', () => ({ useReducedMotion: () => true }));
 vi.mock('expo-sqlite/localStorage/install', () => ({}));
@@ -161,15 +167,31 @@ beforeEach(() => {
   runtime.saveSession.mockClear();
   runtime.haptic.mockClear();
   runtime.announce.mockClear();
+  runtime.alert.mockClear();
   const guest = nativeQuickStore('guest');
   for (const session of guest.getSnapshot().record.sessions) guest.deleteSession(session.id);
 });
 afterEach(async () => {
   await act(() => root?.unmount());
   root = null;
+  vi.mocked(useFocusEffect).mockReset();
   vi.useRealTimers();
 });
 describe('native public Quick Log', () => {
+  it('finishes the selected Quick Log only after the Live Activity confirmation', async () => {
+    const store = nativeQuickStore('guest');
+    store.acknowledgeEligibility();
+    store.log('drink');
+    const session = store.session()!;
+    runtime.params.activityFinish = session.id;
+    vi.mocked(useFocusEffect).mockImplementation(useEffect);
+    await render();
+    expect(store.session()?.state).toBe('active');
+    const [title, , buttons] = runtime.alert.mock.calls[0]!;
+    expect(title).toBe('Finish this session?');
+    await act(() => buttons.find((choice) => choice.text === 'Finish session')?.onPress?.());
+    expect(store.session(session.id)?.state).toBe('finished');
+  });
   it('offers a planned night at one hour and keeps the exact source through setup', async () => {
     vi.useFakeTimers();
     const userId = 'bd100000-0000-4000-8000-000000000083';

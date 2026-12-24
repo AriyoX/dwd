@@ -9,6 +9,12 @@ import {
   type NativePendingLog,
 } from '../apps/mobile/src/lib/offline-logging';
 import { nativeLogSender } from '../apps/mobile/src/lib/offline-logging-api';
+import {
+  liveReceipt,
+  nightActivity,
+  nightTarget,
+  replayNight,
+} from '../apps/mobile/src/lib/direct-logging';
 import { readOfflineSession, nativeSessionKey } from '../apps/mobile/src/lib/offline-session';
 import {
   clearOfflineCache,
@@ -74,6 +80,82 @@ function snapshot(): NightSnapshot {
 function record(n = 10, choice: Parameters<typeof makePendingLog>[2] = { planItemId: id(4) }) {
   return makePendingLog(snapshot(), id(2), choice, [], id(n), time);
 }
+describe('night widget handoff', () => {
+  const at = Date.parse(time);
+  const target = nightTarget(snapshot(), owner, at, []);
+  if (!target) throw Error('No test night');
+  const tap = { id: id(43), kind: 'drink' as const, target, time: at, review: false };
+  it('keeps tap time, key and own membership through offline replay', () => {
+    expect(replayNight(tap, owner, snapshot(), [], at + 5000)).toMatchObject({
+      idempotencyKey: id(43),
+      consumedAt: time,
+      nightMemberId: id(2),
+      planItemId: id(4),
+      acknowledgeAfterEnd: false,
+      acknowledgePlanExceeded: false,
+    });
+    expect(replayNight(tap, id(21), snapshot(), [], at)).toBeNull();
+    expect(replayNight(tap, owner, snapshot(), [], target.expires)).toBeNull();
+  });
+  it('rejects plan replacement, lost membership and unavailable bottles', () => {
+    const fresh = snapshot();
+    const me = fresh.members[0];
+    if (!me || !me.planItems[0]) throw Error('Invalid fixture');
+    me.planRevision++;
+    expect(replayNight(tap, owner, fresh, [], at)).toBeNull();
+    me.planItems[0].sharedBottleId = id(90);
+    expect(nightTarget(fresh, owner, at, [])?.plan).toBeUndefined();
+    me.planItems = [];
+    expect(replayNight(tap, owner, fresh, [], at)).toBeNull();
+    expect(replayNight({ ...tap, kind: 'chaser' }, owner, fresh, [], at)?.kind).toBe('water');
+    me.leftAt = time;
+    expect(nightTarget(fresh, owner, at, [])).toBeNull();
+  });
+  it('requires explicit review when the pending queue pushes this drink over plan', () => {
+    const pending = [record(50), record(51)];
+    expect(nightTarget(snapshot(), owner, at, pending)?.needsReview).toBe(true);
+    expect(replayNight(tap, owner, snapshot(), pending, at)).toMatchObject({
+      status: 'needs_confirmation',
+      acknowledgePlanExceeded: false,
+      requiredWarnings: ['plan_exceeded'],
+    });
+  });
+  it('projects the signed-in member’s Live Activity, plan and role from real entries', () => {
+    const fresh = snapshot();
+    const actor = fresh.members[0];
+    if (!actor) throw Error('Invalid fixture');
+    const saved = record(50);
+    const { log } = accepted(saved);
+    if (!('ethanolGrams' in log)) throw Error('Expected a drink');
+    actor.drinkLogs = [log, { ...log, idempotencyKey: id(60), deletedAt: time }];
+    const chaser = { ...record(51, 'water'), consumedAt: new Date(at + 60000).toISOString() };
+    const review = { ...record(52), status: 'needs_confirmation' as const };
+    const activity = nightActivity(fresh, [saved, chaser, review], at);
+    expect(activity).toMatchObject({
+      startedAt: Date.parse(fresh.night.startsAt),
+      drinks: 1,
+      chasers: 1,
+      lastDrinkAt: at,
+      lastChaserAt: at + 60000,
+      loggedGrams: 13.035,
+      planGrams: 26.038,
+      plannedDrinks: 2,
+      endAction: 'endNight',
+      pending: true,
+      readAt: at,
+    });
+    expect(liveReceipt(log)).toMatchObject({ id: saved.idempotencyKey, kind: 'drink', time: at });
+    // A different pour still contributes to the plan, but a plain count is misleading.
+    actor.drinkLogs = [{ ...log, volumeMl: 500, ethanolGrams: 19.725 }];
+    expect(nightActivity(fresh, [])?.plannedDrinks).toBeUndefined();
+    expect(nightActivity(fresh, [])?.loggedGrams).toBe(19.725);
+    fresh.night.hostUserId = id(99);
+    actor.role = 'member';
+    actor.planItems = [];
+    expect(nightActivity(fresh, [])).toMatchObject({ endAction: 'leaveNight' });
+    expect(nightActivity(fresh, [])?.planGrams).toBeUndefined();
+  });
+});
 function device() {
   const data = new Map<string, string>();
   return {

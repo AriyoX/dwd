@@ -2,24 +2,27 @@ import { useCallback, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@dwd/core';
 import { useAccountQuery } from '@/hooks/use-account-query';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SettingsSection } from '@/components/settings-section';
-import { PrimaryButton } from '@/components/primary-button';
+import { Action, PrimaryButton } from '@/components/primary-button';
 import { Panel, ScreenHeading } from '@/components/screen';
 import { TourScreen, TourTarget } from '@/components/tour-screen';
 import { authHandoff } from '@/lib/auth-state';
-import { AppearancePicker } from '@/components/appearance-picker';
+import { Ionicons } from '@expo/vector-icons';
+import { useLiveSetting } from '@/hooks/use-direct-logging';
+import { SettingsRow } from '@/components/settings-row';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useTheme, useThemedStyles } from '@/providers/theme-provider';
 import type { ThemeColors, makeTypography } from '@/theme/tokens';
 import { NavigationRow } from '@/components/navigation-row';
 import { useNotifications } from '@/providers/notifications-provider';
-import { deviceNotificationStatus } from '@/lib/native-notifications';
 
 export default function AccountScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, preference } = useTheme();
+  const live = useLiveSetting();
+  const appearance = preference === 'dark' ? 'Dark' : preference === 'light' ? 'Light' : 'System';
   const styles = useThemedStyles(createStyles);
   const { client, session, status, issue, profileStatus, refreshProfile } = useSupabase();
   const userId = session?.user.id;
@@ -64,16 +67,8 @@ export default function AccountScreen() {
   }
 
   return (
-    <TourScreen route="/account">
-      <ScreenHeading
-        title={
-          session
-            ? 'Settings'
-            : status === 'signed-out' || status === 'error'
-              ? 'Welcome back'
-              : 'Settings'
-        }
-      />
+    <TourScreen route="/account" insetTop={Boolean(session)} hidePermissionReminder>
+      {session ? <ScreenHeading title="Settings" /> : null}
 
       {status === 'unconfigured' ? (
         <Panel>
@@ -85,8 +80,12 @@ export default function AccountScreen() {
           <Text style={styles.body}>Signing in…</Text>
         </Panel>
       ) : session ? (
-        <Panel>
-          <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+        <Panel style={{ paddingVertical: 10, paddingHorizontal: 16 }}>
+          <Action
+            label={`Edit profile, ${profileName || session.user.email || 'You'}`}
+            onPress={() => router.push('/profile')}
+            style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}
+          >
             <View style={styles.avatar} accessible={false}>
               <Text style={styles.initial}>{(profileName || 'You').slice(0, 1).toUpperCase()}</Text>
             </View>
@@ -96,9 +95,9 @@ export default function AccountScreen() {
               ) : (
                 <Text style={styles.panelTitle}>{profileName ?? 'Signed in'}</Text>
               )}
-              <Text style={styles.body}>{session.user.email}</Text>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} accessible={false} />
+          </Action>
           {message ? (
             <Text accessibilityRole="alert" style={styles.error}>
               {message}
@@ -112,11 +111,6 @@ export default function AccountScreen() {
               <PrimaryButton label="Try again" variant="secondary" onPress={refreshProfile} />
             </>
           ) : null}
-          <NavigationRow
-            label="Edit profile"
-            icon="person-outline"
-            onPress={() => router.push('/profile')}
-          />
         </Panel>
       ) : (
         <Panel>
@@ -133,32 +127,50 @@ export default function AccountScreen() {
           />
         </Panel>
       )}
-      {session ? (
-        <SettingsSection title="Your nights">
+      <SettingsSection title="Preferences">
+        <TourTarget id="settings">
           <NavigationRow
-            label="Notifications"
-            detail={deviceNotificationStatus(notifications)}
-            icon="notifications-outline"
-            onPress={() => router.push('/notifications')}
+            label="Appearance"
+            detail={appearance}
+            icon="contrast-outline"
+            onPress={() => router.push('/appearance')}
           />
+        </TourTarget>
+        {session ? (
           <TourTarget id="reminders">
             <NavigationRow
-              label="Reminder settings"
-              icon="time-outline"
-              onPress={() => router.push('/reminders')}
+              label="Notifications & reminders"
+              icon="notifications-outline"
+              onPress={() => router.push('/notifications')}
             />
           </TourTarget>
-        </SettingsSection>
-      ) : null}
-      <TourTarget id="settings">
-        <SettingsSection title="Appearance">
-          <AppearancePicker />
-        </SettingsSection>
-      </TourTarget>
-      <SettingsSection title="Help & privacy">
+        ) : null}
+        {live ? (
+          live.allowed || live.enabled ? (
+            <SettingsRow
+              label="Live Activities"
+              icon="pulse-outline"
+              value={live.enabled}
+              onChange={live.toggle}
+            />
+          ) : (
+            <NavigationRow
+              label="Live Activities"
+              icon="pulse-outline"
+              detail="Blocked"
+              onPress={() =>
+                void Linking.openSettings().catch(() =>
+                  setMessage('Open phone settings and allow Live Activities for DWD.'),
+                )
+              }
+            />
+          )
+        ) : null}
+      </SettingsSection>
+      <SettingsSection title="Help & safety">
         {session ? (
           <NavigationRow
-            label="Support & feedback"
+            label="Support"
             icon="chatbubble-outline"
             onPress={() => router.push('/support')}
           />
@@ -171,7 +183,7 @@ export default function AccountScreen() {
           />
         ) : null}
         <NavigationRow
-          label="Local help numbers"
+          label="Local help"
           icon="call-outline"
           onPress={() => router.push('/local-help')}
         />
@@ -196,7 +208,7 @@ export default function AccountScreen() {
         ) : null}
       </SettingsSection>
       {session ? (
-        <SettingsSection title="Account options">
+        <SettingsSection title="Account">
           <NavigationRow
             busy={busy}
             busyLabel="Signing out"

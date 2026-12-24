@@ -129,6 +129,10 @@ describe('native product access', () => {
           'onboarding',
           'legal',
           'local-help',
+          // Guest Settings, theme selection and the widget's owner-checked redirect.
+          'settings',
+          'appearance',
+          'widget',
           'delete-account',
           'join',
           'quick-log',

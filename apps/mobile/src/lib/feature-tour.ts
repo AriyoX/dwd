@@ -28,14 +28,14 @@ export const FEATURE_TOUR_STEPS = [
   {
     id: 'reminders',
     route: '/account',
-    title: 'Reminder settings',
+    title: 'Notifications & reminders',
     message: 'Choose a daily Quick Log check-in or reminders during a night.',
   },
   {
     id: 'settings',
     route: '/account',
     title: 'Appearance',
-    message: 'Choose a theme here. To replay the tour, open Explore DWD in Help & privacy.',
+    message: 'Choose a theme here. Replay the tour from Explore DWD in Help & safety.',
   },
 ] as const;
 

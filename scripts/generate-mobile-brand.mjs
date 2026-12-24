@@ -16,6 +16,19 @@ if (!paths.length) throw new Error('No brand paths found.');
 const viewBox = source.match(/viewBox="([^"]+)"/)?.[1];
 const transform = source.match(/<g transform="([^"]+)"/)?.[1];
 if (!viewBox || !transform) throw new Error('Brand bounds missing.');
+
+// Extract the complete wordmark from the original logo, including transparent
+// space on every side so its outer curves remain intact at small sizes.
+const liveWordmark = readFileSync(
+  new URL('../apps/web/public/dwd/dwd_logo.svg', import.meta.url),
+  'utf8',
+);
+await sharp(Buffer.from(liveWordmark))
+  .extract({ left: 423, top: 146, width: 1140, height: 486 })
+  .resize({ width: 312 })
+  .png()
+  .toFile(fileURLToPath(new URL('../apps/mobile/assets/dwd-mark.png', import.meta.url)));
+
 writeFileSync(
   new URL('../apps/mobile/src/components/brand.tsx', import.meta.url),
   await format(

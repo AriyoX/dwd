@@ -3,6 +3,7 @@ import {
   emptyQuickRecord,
   parseQuickRecord,
   quickEntryLocked,
+  quickLinkedNight,
   quickReceiptSchema,
   quickScope,
   quickSessionSchema,
@@ -172,16 +173,39 @@ export class QuickLogStore {
     // actions in one clock tick (or a clock moving backwards) must still persist.
     return new Date(Math.max(Date.parse(at), Date.parse(session.updatedAt) + 1)).toISOString();
   }
-  log(kind: QuickKind): QuickUndo {
+  log(
+    kind: QuickKind,
+    tap?: { id: string; sessionId: string; first: boolean; at: string },
+  ): QuickUndo {
     if (!this.state.record.eligible) throw new Error('Confirm the age requirement to log.');
-    const at = this.now();
+    const at = tap?.at ?? this.now();
     const existing = this.session();
+    if (tap) {
+      const bound = this.session(tap.sessionId);
+      const replay = bound?.entries.find((e) => e.id === tap.id);
+      if (replay) {
+        // Even a correction or tombstone wins over an interrupted import.
+        if (this.dirty) this.retrySave();
+        return {
+          entryId: tap.id,
+          sessionId: tap.sessionId,
+          revision: replay.revision,
+          previous: null,
+        };
+      }
+      if (
+        (existing ? existing.id !== tap.sessionId : !tap.first || bound) ||
+        (bound && (bound.state !== 'active' || quickLinkedNight(bound))) ||
+        unresolvedQuickTransfers(this.state.record).some((op) => op.sessionId === tap.sessionId)
+      )
+        throw new Error('Quick Log session changed.');
+    }
     if (this.scope === 'guest' && existing?.claimedBy)
       throw new Error(
         'This session belongs to an account. Sign in to resume it, or finish it to start a new guest session.',
       );
     const session: QuickSession = existing ?? {
-      id: this.uuid(),
+      id: tap?.sessionId ?? this.uuid(),
       schemaVersion: 3,
       scope: this.scope,
       claimedBy: this.scope === 'guest' ? null : this.scope.slice(8),
@@ -192,7 +216,7 @@ export class QuickLogStore {
       entries: [],
     };
     const entry: QuickEntry = {
-      id: this.uuid(),
+      id: tap?.id ?? this.uuid(),
       sessionId: session.id,
       kind,
       recordedAt: at,

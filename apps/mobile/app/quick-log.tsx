@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -25,6 +25,8 @@ import {
 } from '@dwd/core';
 import { authHandoff } from '@/lib/auth-state';
 import { useQuickLog } from '@/hooks/use-quick-log';
+import { useQuickDestination } from '@/hooks/use-direct-logging';
+import { confirmAction } from '@/lib/confirm';
 import { Action, PrimaryButton } from '@/components/primary-button';
 import { Notice, Panel, Screen } from '@/components/screen';
 import { Choice } from '@/components/choice';
@@ -41,17 +43,30 @@ import { ActiveNightOffer } from '@/components/active-night-offer';
 import { QuickLogControls } from '@/components/quick-log-controls';
 
 export default function QuickLogScreen() {
-  const params = useLocalSearchParams<{ scope?: string; sessionId?: string }>();
+  const params = useLocalSearchParams<{
+    scope?: string;
+    sessionId?: string;
+    activityFinish?: string;
+  }>();
   const { scope } = useQuickLog(params.scope === 'guest', params.sessionId);
   return (
     <Logger
       key={`${scope}:${params.sessionId ?? ''}`}
       guest={params.scope === 'guest'}
       selectedId={params.sessionId}
+      activityFinish={params.activityFinish}
     />
   );
 }
-function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | undefined }) {
+function Logger({
+  guest,
+  selectedId,
+  activityFinish,
+}: {
+  guest: boolean;
+  selectedId: string | undefined;
+  activityFinish: string | undefined;
+}) {
   const { store, state, scope } = useQuickLog(guest, selectedId);
   const { session: account } = useSupabase();
   const { complete: completeIntroduction } = useOnboarding();
@@ -66,6 +81,7 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
   const undo = state.record.undo;
   const [issue, setIssue] = useState<string | null>(null);
   const [continued, setContinued] = useState<string | null>(null);
+  useQuickDestination({ store, selected, continued });
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -95,14 +111,85 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
   }
   const writable = state.hydrated && !state.blocked && !readOnly && !stale;
   const pending = unresolvedQuickTransfers(state.record).find((o) => o.sessionId === current?.id);
-  function run(action: () => void) {
+  const run = useCallback((action: () => void) => {
     try {
       action();
       setIssue(null);
     } catch (e) {
       setIssue(e instanceof Error ? e.message : 'Couldn’t update this entry.');
     }
-  }
+  }, []);
+  const finishSession = useCallback(
+    (id: string) => {
+      run(() => {
+        store.finish(id);
+        setSelected(id);
+        AccessibilityInfo.announceForAccessibility('Session finished');
+      });
+    },
+    [run, store],
+  );
+  const handledActivity = useRef<string | null>(null);
+  const owner = account?.user.id ?? 'guest';
+  const activityOwner = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    activityOwner.current = owner;
+    return () => {
+      activityOwner.current = null;
+    };
+  }, [owner, store]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!activityFinish) {
+        handledActivity.current = null;
+        return;
+      }
+      // The host may still be importing the first Quick Log tap from the journal.
+      if (!current || !state.hydrated || handledActivity.current === activityFinish) return;
+      handledActivity.current = activityFinish;
+      router.setParams({ activityFinish: undefined });
+      if (
+        current.id !== activityFinish ||
+        readOnly ||
+        state.blocked ||
+        pending ||
+        quickLinkedNight(current)
+      )
+        return;
+      void confirmAction(
+        'Finish this session?',
+        'Your entries stay saved in Quick Log history.',
+        'Finish session',
+      ).then((confirmed) => {
+        const active = store.session();
+        const latest = store.getSnapshot();
+        if (
+          confirmed &&
+          activityOwner.current === owner &&
+          latest.saved &&
+          !latest.blocked &&
+          active?.id === activityFinish &&
+          active.state === 'active' &&
+          !quickLinkedNight(active) &&
+          !unresolvedQuickTransfers(latest.record).some(
+            (operation) => operation.sessionId === active.id,
+          )
+        )
+          finishSession(active.id);
+      });
+    }, [
+      activityFinish,
+      current,
+      state.hydrated,
+      state.blocked,
+      readOnly,
+      pending,
+      router,
+      store,
+      owner,
+      finishSession,
+    ]),
+  );
   function add(nightId?: string, switching = false) {
     if (!current) return;
     run(() => {
@@ -229,6 +316,11 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
       </View>
       {menu ? (
         <Panel>
+          <PrimaryButton
+            label="Settings"
+            variant="quiet"
+            onPress={() => router.push(account ? '/account' : '/settings')}
+          />
           <PrimaryButton
             label="Past quick sessions"
             variant="quiet"
@@ -477,13 +569,7 @@ function Logger({ guest, selectedId }: { guest: boolean; selectedId: string | un
           <PrimaryButton
             label="Finish session"
             variant="quiet"
-            onPress={() =>
-              run(() => {
-                store.finish(current.id);
-                setSelected(current.id);
-                announce('Session finished');
-              })
-            }
+            onPress={() => finishSession(current.id)}
           />
         ) : (
           <>

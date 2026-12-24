@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '@/providers/theme-provider';
 import { Action } from './primary-button';
 
@@ -25,6 +25,8 @@ export function NavigationRow({
   tone?: 'default' | 'neutral' | 'danger';
 }) {
   const { colors, typography } = useTheme();
+  const { fontScale, width } = useWindowDimensions();
+  const stacked = fontScale > 1.25 || width < 360;
   const ink =
     tone === 'danger' ? colors.danger : tone === 'neutral' ? colors.muted : colors.primary;
   const fill =
@@ -40,18 +42,18 @@ export function NavigationRow({
       disabled={disabled}
       busy={busy}
       style={{
-        minHeight: 56,
+        minHeight: 50,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 14,
-        paddingVertical: 10,
+        gap: 12,
+        paddingVertical: 8,
       }}
     >
       <View
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: 11,
+          width: 32,
+          height: 32,
+          borderRadius: 9,
           backgroundColor: fill,
           alignItems: 'center',
           justifyContent: 'center',
@@ -63,18 +65,38 @@ export function NavigationRow({
           <Ionicons name={icon} size={20} color={ink} accessible={false} />
         )}
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View
+        style={{
+          flex: 1,
+          gap: stacked ? 4 : 8,
+          flexDirection: stacked ? 'column' : 'row',
+          alignItems: stacked ? 'stretch' : 'center',
+        }}
+      >
         <Text
           style={{
             ...typography.body,
             color: tone === 'default' ? colors.text : ink,
             fontSize: 16,
+            flexShrink: 1,
+            flexGrow: 1,
             fontWeight: '500',
           }}
         >
           {busy && busyLabel ? busyLabel : label}
         </Text>
-        {detail ? <Text style={{ color: colors.muted, fontSize: 14 }}>{detail}</Text> : null}
+        {detail ? (
+          <Text
+            style={{
+              color: colors.muted,
+              fontSize: 15,
+              flexShrink: 1,
+              textAlign: stacked ? 'left' : 'right',
+            }}
+          >
+            {detail}
+          </Text>
+        ) : null}
       </View>
       {showChevron ? (
         <Ionicons name="chevron-forward" size={18} color={colors.muted} accessible={false} />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { retireDestination } from '@/hooks/use-direct-logging';
 import { invalidateAccountQuery } from '@/lib/account-query-state';
 import { Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -97,6 +98,7 @@ export default function PlannedEndScreen() {
                       void action.run(
                         async () => {
                           await endNight(connection, nightId);
+                          retireDestination(nightId);
                           invalidateAccountQuery(snapshot.currentUserId, 'finished-nights');
                         },
                         undefined,
@@ -120,12 +122,15 @@ export default function PlannedEndScreen() {
                         connection &&
                         (await confirmAction(
                           'Leave this night?',
-                          'You can rejoin with an active invite.',
+                          'Everyone else can keep logging. You can rejoin with an active invite.',
                           'Leave night',
                         ))
                       )
                         void action.run(
-                          () => leaveNight(connection, nightId),
+                          async () => {
+                            await leaveNight(connection, nightId);
+                            retireDestination(nightId);
+                          },
                           undefined,
                           () => router.replace('/'),
                         );

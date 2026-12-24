@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { getNightSnapshot, getFinishedNightSummary } from '@dwd/data';
@@ -7,19 +7,24 @@ import type { Database, NightSnapshot } from '@dwd/core';
 import { useSupabase } from '@/providers/supabase-provider';
 import { useAccountQuery } from './use-account-query';
 import { useOffline } from '@/providers/offline-provider';
+import { syncNightDestination } from './use-direct-logging';
 
 export function useNight(nightId: string, recap = false) {
   const { client, session } = useSupabase();
-  const { activityVersion, retry, outbox } = useOffline();
+  const { activityVersion, retry, outbox, records } = useOffline();
   const accessToken = session?.access_token;
-  const readVersions = useRef(new WeakMap<NightSnapshot, number>());
+  const reads = useRef(new WeakMap<NightSnapshot, { version: number; startedAt: number }>());
+  const [lastRead, setLastRead] = useState<{ snapshot: NightSnapshot; startedAt: number } | null>(
+    null,
+  );
   const load = useCallback(
     async (connection: SupabaseClient<Database>) => {
       const readVersion = outbox?.acceptedVersion() ?? 0;
+      const startedAt = Date.now();
       const result = await (recap
         ? getFinishedNightSummary(connection, nightId)
         : getNightSnapshot(connection, nightId));
-      readVersions.current.set(result, readVersion);
+      reads.current.set(result, { version: readVersion, startedAt });
       return result;
     },
     [nightId, recap, outbox],
@@ -27,7 +32,9 @@ export function useNight(nightId: string, recap = false) {
   const onLoaded = useCallback(
     (snapshot: NightSnapshot) => {
       // Only an applied response may release the bridge. A superseded read cannot.
-      outbox?.reconcileAccepted(snapshot, readVersions.current.get(snapshot) ?? 0);
+      const read = reads.current.get(snapshot);
+      outbox?.reconcileAccepted(snapshot, read?.version ?? 0);
+      if (read) setLastRead({ snapshot, startedAt: read.startedAt });
     },
     [outbox],
   );
@@ -119,7 +126,11 @@ export function useNight(nightId: string, recap = false) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [query.data, outbox, activityVersion],
   );
-  return { ...query, snapshot, connected, now };
+  const readAt = lastRead?.snapshot === query.data ? lastRead.startedAt : undefined;
+  useLayoutEffect(() => {
+    if (snapshot && !recap) syncNightDestination(snapshot, records, readAt);
+  }, [snapshot, records, readAt, recap]);
+  return { ...query, snapshot, connected, now, readAt };
 }
 
 export function useNow() {
